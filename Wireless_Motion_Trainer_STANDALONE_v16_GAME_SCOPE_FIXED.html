@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wireless Motion Trainer — Standalone HTML - Web Bluetooth</title>
+<style>
+:root{
+  --bg:#f4f6f8;--panel:#fff;--ink:#23303a;--muted:#65727d;--line:#d8e0e6;
+  --accent:#386fa8;--accent2:#eaf2f9;--ok:#2f7d4b;--warn:#a06a16;--bad:#a23d3d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Segoe UI",sans-serif;font-size:14px}
+.app{max-width:1440px;margin:0 auto;padding:14px}
+.topbar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center}
+.brand{font-size:20px;font-weight:700;margin-right:8px}.badge{background:#e8f4ec;color:var(--ok);border:1px solid #cce3d3;border-radius:999px;padding:5px 10px;font-weight:700}
+button,.btn,select,input{font:inherit}button,.btn{border:1px solid #aebbc5;background:#f8fafb;color:var(--ink);border-radius:8px;padding:7px 11px;cursor:pointer}button:hover{background:#eef3f6}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.danger{color:#8d3333}button:disabled{opacity:.5;cursor:not-allowed}
+.statusbar{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.status{font-weight:600}.rate{color:var(--muted)}
+.projectbar{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.projectname{color:var(--muted);margin-left:6px}
+.tabs{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.tabbtn{border-radius:9px 9px 0 0;padding:9px 14px;background:#e9eef2}.tabbtn.active{background:var(--panel);border-bottom-color:var(--panel);font-weight:700}
+.tab{display:none;background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:12px;min-height:650px}.tab.active{display:block}
+.grid2{display:grid;grid-template-columns:300px 1fr;gap:12px}.side{border-right:1px solid var(--line);padding-right:12px}.section{margin-bottom:16px}.section h3{font-size:15px;margin:0 0 8px}.row{display:flex;gap:7px;align-items:center;margin:6px 0;flex-wrap:wrap}.row label{min-width:120px}.stack label{display:block;margin:7px 0 3px;color:#43515c}.field{width:100%;padding:7px 8px;border:1px solid #b9c4cc;border-radius:7px;background:white}.small{width:100px}.tiny{width:74px}.check{display:flex;gap:7px;align-items:center;margin:7px 0}.hint{font-size:12px;color:var(--muted);line-height:1.45}.sep{height:1px;background:var(--line);margin:12px 0}
+.canvasbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fbfcfd}.plot{width:100%;height:245px;display:block}.stats{width:100%;border-collapse:collapse;margin-top:9px}.stats th,.stats td{border-bottom:1px solid #e5eaee;padding:6px;text-align:left}.stats th{background:#f5f7f9}
+.controls-grid{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:10px}.card{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fbfcfd}.card h4{margin:0 0 7px}.wide{width:100%}
+.panes{display:grid;grid-template-columns:360px 1fr;gap:10px;margin-top:10px}.listbox{border:1px solid var(--line);border-radius:9px;min-height:320px;max-height:470px;overflow:auto;background:white}.listrow{display:grid;grid-template-columns:50px 1fr 80px;gap:8px;padding:7px 8px;border-bottom:1px solid #edf0f2;align-items:center}.report{white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;border:1px solid var(--line);border-radius:9px;min-height:320px;max-height:470px;overflow:auto;padding:10px;background:#fcfcfc}
+.prediction{font-size:34px;font-weight:800;color:var(--accent);margin:4px 0 10px}.probbar{display:grid;grid-template-columns:140px 1fr 60px;gap:8px;align-items:center;margin:8px 0}.bar{height:14px;background:#e6ebef;border-radius:999px;overflow:hidden}.fill{height:100%;background:var(--accent);width:0%}.gamegrid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:8px}.keycard{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fbfcfd}.keycard .motion{font-weight:700;margin-bottom:5px}.footerhint{margin-top:10px;color:var(--muted)}
+.game-test-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.game-frame-wrap{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.game-frame-head{padding:8px 10px;background:#f6f8fa;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+#gameFrame{width:100%;height:620px;border:0;background:#fff;display:block}
+.bridge-ok{color:#1f7a45;font-weight:700}
+.bridge-bad{color:#a33b3b;font-weight:700}
+.good{color:var(--ok)}.warning{color:var(--warn)}.bad{color:var(--bad)}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line);padding-right:0;padding-bottom:10px}.panes{grid-template-columns:1fr}.controls-grid,.gamegrid{grid-template-columns:1fr}.topbar{grid-template-columns:1fr 1fr}.brand{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div id="standaloneNotice" style="
+  max-width:1180px;margin:12px auto 0;padding:10px 14px;
+  border:1px solid #cfd8dc;border-radius:10px;background:#f8fafb;
+  font-family:Arial,sans-serif;color:#37474f;font-size:14px">
+  <b>Standalone HTML mode:</b>
+  All BLE communication, training, realtime prediction and game control run in this browser page.
+  No Python application and no USB sensor connection are used.
+</div>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">Wireless Motion Trainer</div>
+    <span class="badge">Web Bluetooth • Wireless Only</span>
+    <div></div>
+    <div class="row" style="margin:0;justify-content:flex-end">
+      <button id="connectBtn" class="primary">Connect NanoMotionBLE</button>
+      <button id="disconnectBtn" disabled>Disconnect</button>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <div id="statusText" class="status">Not connected</div>
+    <div id="rateText" class="rate">BLE rate: 0.0 Hz | packets: 0 | drops: 0</div>
+  </div>
+
+  <div class="projectbar">
+    <button id="saveProjectBtn">Save Project</button>
+    <button id="loadProjectBtn">Load Project</button>
+    <button id="exportDatasetBtn">Export Dataset CSV</button>
+    <input id="projectFileInput" type="file" accept=".json,.motionweb.json" hidden>
+    <span id="projectName" class="projectname">Project: unsaved</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tabbtn active" data-tab="liveTab">Live Plot + Calibration</button>
+    <button class="tabbtn" data-tab="trainTab">Collect + Train</button>
+    <button class="tabbtn" data-tab="testTab">Realtime Testing + Game</button>
+  </div>
+
+  <section id="liveTab" class="tab active">
+    <div class="grid2">
+      <aside class="side">
+        <div class="section">
+          <h3>Calibration</h3>
+          <div class="stack"><label>Still samples</label><input id="calibrationCount" class="field" type="number" min="50" max="5000" step="50" value="300"></div>
+          <div class="row"><button id="calibrateBtn" class="wide">Calibrate offset/noise</button></div>
+          <div class="row"><button id="applyCalibrationBtn" class="wide" disabled>Apply calibration</button></div>
+          <div id="calibrationStatus" class="hint">Calibration not started</div>
+        </div>
+        <div class="sep"></div>
+        <div class="section">
+          <h3>Processing</h3>
+          <label class="check"><input id="applyOffsets" type="checkbox" checked>Apply offsets</label>
+          <label class="check"><input id="removeGravity" type="checkbox">Remove gravity</label>
+          <label class="check"><input id="lowPass" type="checkbox" checked>Low-pass filter</label>
+          <div class="stack"><label>Filter alpha <span id="alphaLabel">0.25</span></label><input id="filterAlpha" class="field" type="range" min="0.02" max="1" step="0.01" value="0.25"></div>
+          <div class="stack"><label>Plot window (sec)</label><input id="plotWindow" class="field" type="number" min="2" max="120" value="8"></div>
+          <button id="clearPlotBtn" class="wide">Clear live plot</button>
+        </div>
+        <div class="sep"></div>
+        <div class="section">
+          <h3>Wireless Status</h3>
+          <div id="wirelessDetail" class="hint">Connect the Nano through the browser Bluetooth chooser. No USB/COM port is used.</div>
+        </div>
+      </aside>
+      <main>
+        <div class="canvasbox"><canvas id="accelCanvas" class="plot" width="1000" height="245"></canvas></div>
+        <div class="canvasbox" style="margin-top:10px"><canvas id="gyroCanvas" class="plot" width="1000" height="245"></canvas></div>
+        <table class="stats">
+          <thead><tr><th>Channel</th><th>Offset</th><th>Noise std dev</th></tr></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </main>
+    </div>
+  </section>
+
+  <section id="trainTab" class="tab">
+    <div class="grid2">
+      <aside class="side">
+        <div class="section">
+          <h3>Motion Labels</h3>
+          <div class="stack"><label>Motion 1</label><input class="field motionLabel" value="Motion A"></div>
+          <div class="stack"><label>Motion 2</label><input class="field motionLabel" value="Motion B"></div>
+          <div class="stack"><label>Motion 3</label><input class="field motionLabel" value="Motion C"></div>
+          <div class="stack"><label>Motion 4</label><input class="field motionLabel" value="Motion D"></div>
+          <button id="updateLabelsBtn" class="wide">Update labels</button>
+        </div>
+        <div class="sep"></div>
+        <div class="section">
+          <h3>Capture Settings</h3>
+          <div class="stack"><label>Windows per motion</label><input id="windowsPerMotion" class="field" type="number" min="1" value="20"></div>
+          <div class="stack"><label>Samples per window</label><input id="samplesPerWindow" class="field" type="number" min="5" value="60"></div>
+          <div class="stack"><label>Sampling frequency Hz</label><input id="samplingHz" class="field" type="number" min="1" max="50" step="1" value="50"></div>
+          <div class="stack"><label>Delay between readings ms</label><input id="delayMs" class="field" type="number" min="0" value="20"></div>
+          <div class="stack"><label>Delay before each window sec</label><input id="prepDelay" class="field" type="number" min="0" step="0.1" value="1"></div>
+          <div class="stack"><label>Selected motion</label><select id="selectedMotion" class="field"></select></div>
+          <button id="collectSelectedBtn" class="wide">Collect selected</button>
+          <button id="collectAllBtn" class="wide" style="margin-top:6px">Collect all active motions</button>
+          <button id="stopCollectionBtn" class="wide danger" style="margin-top:6px">Stop collection</button>
+          <div id="collectionStatus" class="hint" style="margin-top:8px">No collection running</div>
+        </div>
+      </aside>
+      <main>
+        <div class="row">
+          <label>Algorithm</label>
+          <select id="algorithm" class="field small" style="width:190px">
+            <option>Random Forest</option>
+            <option>KNN</option>
+            <option>Linear SVM (Web)</option>
+          </select>
+          <button id="trainModelBtn" class="primary">Train model</button>
+          <button id="clearDatasetBtn">Clear dataset</button>
+        </div>
+        <div class="panes">
+          <div>
+            <div class="card"><h4>Collected Windows</h4><div id="countsBox"></div></div>
+            <div class="listbox" id="windowsList" style="margin-top:9px"></div>
+          </div>
+          <div id="trainingReport" class="report">Collect at least two motions, then train a model.</div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <section id="testTab" class="tab">
+    <div class="row" style="justify-content:space-between">
+      <div><div class="hint">Prediction</div><div id="prediction" class="prediction">No model</div></div>
+      <button id="realtimeBtn" class="primary">Start realtime testing</button>
+    </div>
+
+    <div class="panes">
+      <div class="card">
+        <h4>Class Confidence</h4>
+        <div id="probabilityBox"></div>
+      </div>
+      <div class="card">
+        <h4>HTML Game Control</h4>
+        <div class="hint">
+          The game is loaded inside this trainer. Trainer and game must be served
+          from the same localhost server.
+        </div>
+
+        <div class="row">
+          <button id="openGameBtn">Load Built-in Elderly Game</button>
+          <button id="detachGameBtn">Unload Game</button>
+          <span id="gameStatus" class="hint">Built-in game not loaded</span>
+        </div>
+
+        <div class="sep"></div>
+        <div class="gamegrid" id="keyMappingGrid"></div>
+
+        <div class="row" style="margin-top:12px">
+          <label class="check"><input id="gameEnabled" type="checkbox" checked>Enable game control</label>
+          <label>Mode</label>
+          <select id="gameMode" class="field tiny"><option>Hold</option><option>Tap</option></select>
+          <label>Min confidence %</label>
+          <input id="gameConfidence" class="field tiny" type="number" min="0" max="100" value="40">
+          <label>Stable predictions</label>
+          <input id="stablePredictions" class="field tiny" type="number" min="1" max="10" value="2">
+          <label>Tap cooldown s</label>
+          <input id="tapCooldown" class="field tiny" type="number" min="0.05" step="0.05" value="0.35">
+        </div>
+
+        <div class="game-test-row">
+          <button id="testKeyA">Test A</button>
+          <button id="testKeyB">Test B</button>
+          <button id="testKeyC">Test C</button>
+          <button id="releaseKeysBtn">Release All</button>
+        </div>
+
+        <div id="controlStatus" class="hint">Game control enabled. Waiting for realtime motion.</div>
+        <div id="gameDebug" class="hint" style="margin-top:6px;padding:8px;border:1px solid #dfe5e8;border-radius:7px;background:#fbfcfd">
+          Motion debug: game link ready when ACK increases after Test A/B/C.
+        </div>
+
+        <div class="game-frame-wrap">
+          <div class="game-frame-head">
+            <b>Attached Game</b>
+            <span id="bridgeStatus" class="bridge-bad">Game not attached</span>
+          </div>
+          <iframe id="gameFrame" title="Motion controlled game"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footerhint">Run this page through <b>http://localhost</b> in current Chrome or Edge. Web Bluetooth is the only sensor transport in this version.</div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// ---------------- BLE protocol ----------------
+const DEVICE_PREFIX = "NanoMotion";
+const SERVICE_UUID = "7d2a0001-3c17-4f42-9a6f-62c8f75e8d11";
+const CHAR_UUID = "7d2a0002-3c17-4f42-9a6f-62c8f75e8d11";
+const CHANNELS = ["ax","ay","az","gx","gy","gz"];
+const ACCEL_CHANNELS = ["ax","ay","az"];
+const GYRO_CHANNELS = ["gx","gy","gz"];
+const FEATURE_STATS = ["mean","std","min","max","median","range","rms","energy"];
+
+let bleDevice = null, bleCharacteristic = null;
+let packetCount = 0, dropCount = 0, lastSequence = null, packetTimes = [];
+
+// ---------------- State ----------------
+let liveRows = [];
+let dataset = [];
+let modelBundle = null;
+let projectFilename = "";
+
+let offsets = Object.fromEntries(CHANNELS.map(c => [c,0]));
+let noise = Object.fromEntries(CHANNELS.map(c => [c,0]));
+let gravityVector = {ax:0, ay:0, az:1};
+let filtered = Object.fromEntries(CHANNELS.map(c => [c,0]));
+let pendingCalibration = null;
+let calibrating = false;
+let calibrationSamples = [];
+
+let collecting = false;
+let collectQueue = [];
+let collectionPhase = "idle";
+let currentLabel = "";
+let currentWindow = [];
+let windowsDoneForLabel = 0;
+let nextSampleTime = 0;
+let phaseDeadline = 0;
+let captureSettings = null;
+
+let predicting = false;
+let predictionWindow = [];
+let lastPredictionAt = 0;
+
+let gameWindow = null;
+let heldGameKey = null;
+let lastTapAt = 0;
+let stableMotionLabel = null;
+let stableMotionCount = 0;
+let gameCommandCount = 0;
+let gameAckCount = 0;
+let lastGameAck = "none";
+
+const $ = id => document.getElementById(id);
+const qa = sel => Array.from(document.querySelectorAll(sel));
+
+function nowSec(){ return performance.now()/1000; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function mean(a){ return a.length ? a.reduce((s,v)=>s+v,0)/a.length : 0; }
+function pstdev(a){ if(!a.length) return 0; const m=mean(a); return Math.sqrt(mean(a.map(v=>(v-m)*(v-m)))); }
+function median(a){ if(!a.length)return 0; const b=[...a].sort((x,y)=>x-y), n=b.length; return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2; }
+function dot(a,b){ let s=0; for(let i=0;i<a.length;i++)s+=a[i]*b[i]; return s; }
+function softmax(scores){ const m=Math.max(...scores); const e=scores.map(v=>Math.exp(v-m)); const z=e.reduce((a,b)=>a+b,0)||1; return e.map(v=>v/z); }
+function seededRandom(seedObj){ seedObj.v = (seedObj.v * 1664525 + 1013904223) >>> 0; return seedObj.v/4294967296; }
+
+function getLabels(){
+  const seen=new Set(), out=[];
+  for(const el of qa(".motionLabel")){
+    const v=el.value.trim();
+    if(v && !seen.has(v)){seen.add(v);out.push(v);}
+  }
+  return out;
+}
+
+function setStatus(text, cls=""){
+  const el=$("statusText"); el.textContent=text; el.className="status "+cls;
+}
+
+// ---------------- Tabs ----------------
+qa(".tabbtn").forEach(btn => btn.addEventListener("click", () => {
+  qa(".tabbtn").forEach(b=>b.classList.remove("active"));
+  qa(".tab").forEach(t=>t.classList.remove("active"));
+  btn.classList.add("active"); $(btn.dataset.tab).classList.add("active");
+}));
+
+// ---------------- BLE ----------------
+async function connectBLE(){
+  if(!navigator.bluetooth){
+    setStatus("Web Bluetooth is unavailable. Use current Chrome/Edge through localhost.","bad"); return;
+  }
+  try{
+    setStatus("Opening Bluetooth chooser...");
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters:[{namePrefix:DEVICE_PREFIX}], optionalServices:[SERVICE_UUID]
+    });
+    bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+    setStatus("Connecting to NanoMotionBLE...");
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    bleCharacteristic = await service.getCharacteristic(CHAR_UUID);
+    await bleCharacteristic.startNotifications();
+    bleCharacteristic.addEventListener("characteristicvaluechanged", onBLEPacket);
+    packetCount=0;dropCount=0;lastSequence=null;packetTimes=[];
+    $("connectBtn").disabled=true; $("disconnectBtn").disabled=false;
+    setStatus("Connected - receiving wireless IMU notifications","good");
+    $("wirelessDetail").textContent="NanoMotionBLE connected directly through Web Bluetooth. No USB data path is present.";
+  }catch(err){ console.error(err); setStatus("BLE error: "+err.message,"bad"); }
+}
+function disconnectBLE(){ if(bleDevice?.gatt?.connected) bleDevice.gatt.disconnect(); }
+function onDisconnected(){
+  releaseGameKey();
+  $("connectBtn").disabled=false; $("disconnectBtn").disabled=true;
+  setStatus("Wireless device disconnected","warning");
+}
+function onBLEPacket(event){
+  const dv=event.target.value; if(dv.byteLength<14)return;
+  const sequence=dv.getUint16(12,true);
+  if(lastSequence!==null){const expected=(lastSequence+1)&0xffff;if(sequence!==expected)dropCount+=(sequence-expected)&0xffff;}
+  lastSequence=sequence; packetCount++;
+  const t=performance.now(); packetTimes.push(t); while(packetTimes.length && packetTimes[0]<t-2000)packetTimes.shift();
+  let rate=0;if(packetTimes.length>1){const span=(packetTimes.at(-1)-packetTimes[0])/1000;if(span>0)rate=(packetTimes.length-1)/span;}
+  $("rateText").textContent=`BLE rate: ${rate.toFixed(1)} Hz | packets: ${packetCount} | drops: ${dropCount}`;
+  const raw={timestamp:nowSec(),ax:dv.getInt16(0,true)/4096,ay:dv.getInt16(2,true)/4096,az:dv.getInt16(4,true)/4096,gx:dv.getInt16(6,true)/16,gy:dv.getInt16(8,true)/16,gz:dv.getInt16(10,true)/16};
+  handleSample(raw);
+}
+
+// ---------------- Calibration / preprocessing ----------------
+function preprocess(sample){
+  const v={}; for(const c of CHANNELS)v[c]=sample[c];
+  if($("applyOffsets").checked) for(const c of CHANNELS)v[c]-=offsets[c];
+  if($("removeGravity").checked) for(const c of ACCEL_CHANNELS)v[c]-=gravityVector[c];
+  if($("lowPass").checked){const a=clamp(Number($("filterAlpha").value),.02,1);for(const c of CHANNELS){filtered[c]=a*v[c]+(1-a)*filtered[c];v[c]=filtered[c];}}
+  return v;
+}
+function handleSample(raw){
+  if(calibrating){
+    calibrationSamples.push(raw);
+    const n=Math.max(1,Number($("calibrationCount").value)||300);
+    $("calibrationStatus").textContent=`Calibrating ${calibrationSamples.length}/${n} - keep device still`;
+    if(calibrationSamples.length>=n)finishCalibration();
+  }
+  const v=preprocess(raw), row={timestamp:raw.timestamp,...v};
+  liveRows.push(row); if(liveRows.length>5000)liveRows.shift();
+  if(collecting)captureRow(row);
+  if(predicting && modelBundle)addPredictionRow(row);
+}
+function startCalibration(){
+  if(!bleDevice?.gatt?.connected){alert("Connect NanoMotionBLE first.");return;}
+  calibrationSamples=[];calibrating=true;pendingCalibration=null;$("applyCalibrationBtn").disabled=true;$("calibrationStatus").textContent="Calibration started - keep device still";
+}
+function finishCalibration(){
+  const means={}; const n={};
+  for(const c of CHANNELS){const vals=calibrationSamples.map(r=>r[c]);means[c]=mean(vals);n[c]=pstdev(vals);}
+  const mag=Math.hypot(means.ax,means.ay,means.az); const g=mag>.001?{ax:means.ax/mag,ay:means.ay/mag,az:means.az/mag}:{...gravityVector};
+  const o={ax:means.ax-g.ax,ay:means.ay-g.ay,az:means.az-g.az,gx:means.gx,gy:means.gy,gz:means.gz};
+  pendingCalibration={offsets:o,noise:n,gravityVector:g};calibrating=false;$("applyCalibrationBtn").disabled=false;$("calibrationStatus").textContent=`Calibration completed using ${calibrationSamples.length} samples - click Apply calibration`;renderStats(pendingCalibration);
+}
+function applyCalibration(){
+  if(!pendingCalibration)return; offsets={...pendingCalibration.offsets};noise={...pendingCalibration.noise};gravityVector={...pendingCalibration.gravityVector};filtered=Object.fromEntries(CHANNELS.map(c=>[c,0]));$("applyOffsets").checked=true;$("calibrationStatus").textContent="Calibration applied";renderStats();
+}
+function renderStats(source=null){
+  const o=source?.offsets||offsets,n=source?.noise||noise;$("statsBody").innerHTML=CHANNELS.map(c=>`<tr><td>${c}</td><td>${o[c].toFixed(6)} ${ACCEL_CHANNELS.includes(c)?"g":"deg/s"}</td><td>${n[c].toFixed(6)} ${ACCEL_CHANNELS.includes(c)?"g":"deg/s"}</td></tr>`).join("");
+}
+
+// ---------------- Live plots ----------------
+const plotColors=["#2c6aa0","#b35a4b","#4c8a5e"];
+function drawPlot(canvas, channels, title, ylabel){
+  const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.strokeStyle="#e2e7eb";ctx.lineWidth=1;
+  for(let i=0;i<5;i++){const y=30+i*(h-55)/4;ctx.beginPath();ctx.moveTo(50,y);ctx.lineTo(w-15,y);ctx.stroke();}
+  ctx.fillStyle="#28343e";ctx.font="bold 14px Arial";ctx.fillText(title,12,18);ctx.font="12px Arial";ctx.fillStyle="#6b7780";ctx.fillText(ylabel,8,h/2);
+  if(!liveRows.length)return;
+  const latest=liveRows.at(-1).timestamp,windowSec=Math.max(1,Number($("plotWindow").value)||8),rows=liveRows.filter(r=>latest-r.timestamp<=windowSec);if(rows.length<2)return;
+  let vals=[];for(const r of rows)for(const c of channels)vals.push(r[c]);let mn=Math.min(...vals),mx=Math.max(...vals);if(Math.abs(mx-mn)<1e-6){mn-=1;mx+=1;}const pad=(mx-mn)*.1;mn-=pad;mx+=pad;
+  const X=t=>50+(w-70)*(1-(latest-t)/windowSec),Y=v=>30+(h-55)*(1-(v-mn)/(mx-mn));
+  channels.forEach((c,ci)=>{ctx.strokeStyle=plotColors[ci];ctx.lineWidth=2;ctx.beginPath();rows.forEach((r,i)=>{const x=X(r.timestamp),y=Y(r[c]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.fillStyle=plotColors[ci];ctx.fillText(c,65+ci*45,18);});
+  ctx.fillStyle="#6b7780";ctx.fillText(`${mn.toFixed(2)} .. ${mx.toFixed(2)}`,w-130,18);
+}
+function renderPlots(){drawPlot($("accelCanvas"),ACCEL_CHANNELS,"Acceleration","g");drawPlot($("gyroCanvas"),GYRO_CHANNELS,"Gyroscope","deg/s");requestAnimationFrame(renderPlots);}
+
+// ---------------- Feature extraction ----------------
+function extractFeatures(windowRows){
+  const f=[];
+  for(const c of CHANNELS){const a=windowRows.map(r=>Number(r[c]));const m=mean(a),sd=pstdev(a),mi=Math.min(...a),ma=Math.max(...a),med=median(a),r=ma-mi,rms=Math.sqrt(mean(a.map(v=>v*v))),energy=mean(a.map(v=>v*v));f.push(m,sd,mi,ma,med,r,rms,energy);}
+  const am=windowRows.map(r=>Math.hypot(r.ax,r.ay,r.az));const gm=windowRows.map(r=>Math.hypot(r.gx,r.gy,r.gz));f.push(mean(am),pstdev(am),mean(gm),pstdev(gm));return f;
+}
+function featureNames(){const n=[];for(const c of CHANNELS)for(const s of FEATURE_STATS)n.push(`${c}_${s}`);return [...n,"accel_mag_mean","accel_mag_std","gyro_mag_mean","gyro_mag_std"];}
+
+// ---------------- Collection ----------------
+function readCaptureSettings(){
+  const s={windows:Number($("windowsPerMotion").value),samples:Number($("samplesPerWindow").value),frequency:Number($("samplingHz").value),delayMs:Number($("delayMs").value),prep:Number($("prepDelay").value)};
+  if(!(s.windows>=1&&s.samples>=5&&s.frequency>0&&s.frequency<=50&&s.delayMs>=0&&s.prep>=0)){alert("Check capture settings. Frequency must be 1-50 Hz and samples/window at least 5.");return null;}return s;
+}
+function startCollection(labels){
+  if(!bleDevice?.gatt?.connected){alert("Connect NanoMotionBLE first.");return;}const s=readCaptureSettings();if(!s)return;if(!labels.length){alert("Enter at least one motion label.");return;}captureSettings=s;collectQueue=[...labels];collecting=true;beginNextLabel();
+}
+function beginNextLabel(){if(!collectQueue.length){collecting=false;collectionPhase="idle";currentWindow=[];$("collectionStatus").textContent="Data collection completed";setStatus("Collection complete","good");return;}currentLabel=collectQueue.shift();windowsDoneForLabel=0;beginPrep();}
+function beginPrep(){collectionPhase="prep";currentWindow=[];phaseDeadline=nowSec()+captureSettings.prep;$("collectionStatus").textContent=`Preparing ${currentLabel} window ${windowsDoneForLabel+1}/${captureSettings.windows}`;}
+function stopCollection(){collecting=false;collectQueue=[];collectionPhase="idle";currentWindow=[];$("collectionStatus").textContent="Data collection stopped";}
+function captureRow(row){
+  const t=nowSec();if(collectionPhase==="prep"){if(t<phaseDeadline){$("collectionStatus").textContent=`Prepare ${currentLabel}: ${(phaseDeadline-t).toFixed(1)} sec`;return;}collectionPhase="collect";currentWindow=[];nextSampleTime=0;}
+  if(collectionPhase!=="collect"||row.timestamp<nextSampleTime)return;currentWindow.push(Object.fromEntries(CHANNELS.map(c=>[c,Number(row[c])])));nextSampleTime=row.timestamp+Math.max(1/captureSettings.frequency,captureSettings.delayMs/1000);
+  $("collectionStatus").textContent=`Recording ${currentLabel}: ${currentWindow.length}/${captureSettings.samples} readings - window ${windowsDoneForLabel+1}/${captureSettings.windows}`;
+  if(currentWindow.length>=captureSettings.samples){dataset.push({label:currentLabel,features:extractFeatures(currentWindow),raw:[...currentWindow],created_at:Date.now()/1000});windowsDoneForLabel++;renderDataset();if(windowsDoneForLabel>=captureSettings.windows)beginNextLabel();else beginPrep();}
+}
+
+// ---------------- ML helpers ----------------
+function fitScaler(X){const d=X[0].length,mu=[],scale=[];for(let j=0;j<d;j++){const col=X.map(r=>r[j]),m=mean(col),sd=pstdev(col);mu.push(m);scale.push(sd>1e-12?sd:1);}return{mean:mu,scale};}
+function scaleRow(x,s){return x.map((v,j)=>(v-s.mean[j])/s.scale[j]);}
+function scaleMatrix(X,s){return X.map(r=>scaleRow(r,s));}
+
+function gini(labels,classes){if(!labels.length)return 0;let ss=1;for(const c of classes){const p=labels.filter(v=>v===c).length/labels.length;ss-=p*p;}return ss;}
+function majority(labels){const m=new Map();for(const y of labels)m.set(y,(m.get(y)||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1])[0][0];}
+function buildTree(X,y,classes,seed,depth=0,maxDepth=12,minSamples=2){
+  const counts=classes.map(c=>y.filter(v=>v===c).length);const nonzero=counts.filter(v=>v>0).length;if(depth>=maxDepth||y.length<=minSamples||nonzero<=1)return{leaf:true,counts};
+  const d=X[0].length,mtry=Math.max(1,Math.floor(Math.sqrt(d))),features=[];while(features.length<mtry){const f=Math.floor(seededRandom(seed)*d);if(!features.includes(f))features.push(f);}let best=null,bestScore=Infinity;
+  for(const f of features){const vals=X.map(r=>r[f]);let mn=Math.min(...vals),mx=Math.max(...vals);if(mx<=mn)continue;for(let k=1;k<=7;k++){const th=mn+(mx-mn)*k/8,left=[],right=[];for(let i=0;i<X.length;i++)(X[i][f]<=th?left:right).push(i);if(!left.length||!right.length)continue;const gl=gini(left.map(i=>y[i]),classes),gr=gini(right.map(i=>y[i]),classes),score=(left.length*gl+right.length*gr)/X.length;if(score<bestScore){bestScore=score;best={f,th,left,right};}}}
+  if(!best)return{leaf:true,counts};
+  const lx=best.left.map(i=>X[i]),ly=best.left.map(i=>y[i]),rx=best.right.map(i=>X[i]),ry=best.right.map(i=>y[i]);return{leaf:false,f:best.f,th:best.th,left:buildTree(lx,ly,classes,seed,depth+1,maxDepth,minSamples),right:buildTree(rx,ry,classes,seed,depth+1,maxDepth,minSamples)};
+}
+function trainRandomForest(X,y,classes){const seed={v:42},trees=[],nTrees=75;for(let t=0;t<nTrees;t++){const bx=[],by=[];for(let i=0;i<X.length;i++){const idx=Math.floor(seededRandom(seed)*X.length);bx.push(X[idx]);by.push(y[idx]);}trees.push(buildTree(bx,by,classes,seed));}return{type:"web_rf",classes,trees};}
+function treeProba(tree,x,classes){let n=tree;while(!n.leaf)n=x[n.f]<=n.th?n.left:n.right;const z=n.counts.reduce((a,b)=>a+b,0)||1;return n.counts.map(v=>v/z);}
+
+function trainKNN(X,y,classes){return{type:"web_knn",classes,X,y,k:Math.max(1,Math.min(5,X.length))};}
+function trainLinearSVM(X,y,classes){
+  const seed={v:12345},models=[];const d=X[0].length;
+  for(const cls of classes){let w=Array(d).fill(0),b=0;for(let epoch=0;epoch<220;epoch++){const idx=Array.from({length:X.length},(_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(seededRandom(seed)*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}const lr=.025/(1+epoch*.025),lambda=.001;for(const i of idx){const yi=y[i]===cls?1:-1,margin=yi*(dot(w,X[i])+b);for(let j=0;j<d;j++)w[j]*=(1-lr*lambda);if(margin<1){for(let j=0;j<d;j++)w[j]+=lr*yi*X[i][j];b+=lr*yi;}}}models.push({cls,w,b});}
+  return{type:"web_linear_svm",classes,models};
+}
+
+function predictNativeModel(model,x){
+  if(model.type==="web_knn"){const dist=model.X.map((r,i)=>({d:r.reduce((s,v,j)=>s+(v-x[j])**2,0),y:model.y[i]})).sort((a,b)=>a.d-b.d).slice(0,model.k),counts=Object.fromEntries(model.classes.map(c=>[c,0]));dist.forEach(o=>counts[o.y]++);const probs=model.classes.map(c=>counts[c]/dist.length),bi=probs.indexOf(Math.max(...probs));return{label:model.classes[bi],probs:Object.fromEntries(model.classes.map((c,i)=>[c,probs[i]]))};}
+  if(model.type==="web_rf"){const sums=Array(model.classes.length).fill(0);for(const tr of model.trees){const p=treeProba(tr,x,model.classes);p.forEach((v,i)=>sums[i]+=v);}const probs=sums.map(v=>v/model.trees.length),bi=probs.indexOf(Math.max(...probs));return{label:model.classes[bi],probs:Object.fromEntries(model.classes.map((c,i)=>[c,probs[i]]))};}
+  if(model.type==="web_linear_svm"){const scores=model.models.map(m=>dot(m.w,x)+m.b),probs=softmax(scores),bi=probs.indexOf(Math.max(...probs));return{label:model.classes[bi],probs:Object.fromEntries(model.classes.map((c,i)=>[c,probs[i]]))};}
+  return null;
+}
+
+// Converted sklearn model inference
+function predictConverted(model,x){
+  if(model.type==="sklearn_knn"){
+    const dist=model.X.map((r,i)=>({d:r.reduce((s,v,j)=>s+(v-x[j])**2,0),idx:i})).sort((a,b)=>a.d-b.d).slice(0,model.k);const counts=Array(model.classes.length).fill(0);for(const o of dist){let yi=model.y[o.idx];if(Number.isInteger(yi)&&yi>=0&&yi<model.classes.length)counts[yi]++;else{const j=model.classes.indexOf(String(yi));if(j>=0)counts[j]++;}}const probs=counts.map(v=>v/dist.length),bi=probs.indexOf(Math.max(...probs));return{label:model.classes[bi],probs:Object.fromEntries(model.classes.map((c,i)=>[c,probs[i]]))};
+  }
+  if(model.type==="sklearn_rf"){
+    const sums=Array(model.classes.length).fill(0);for(const tr of model.trees){let node=0;while(tr.children_left[node]!==-1){node=x[tr.feature[node]]<=tr.threshold[node]?tr.children_left[node]:tr.children_right[node];}const vals=tr.value[node],z=vals.reduce((a,b)=>a+b,0)||1;vals.forEach((v,i)=>sums[i]+=v/z);}const probs=sums.map(v=>v/model.trees.length),bi=probs.indexOf(Math.max(...probs));return{label:model.classes[bi],probs:Object.fromEntries(model.classes.map((c,i)=>[c,probs[i]]))};
+  }
+  if(model.type==="sklearn_svc"){
+    const K=model.support_vectors.map(sv=>Math.exp(-model.gamma*sv.reduce((s,v,j)=>s+(v-x[j])**2,0)));const n=model.classes.length,start=[0];for(let i=0;i<model.n_support.length;i++)start.push(start[i]+model.n_support[i]);const votes=Array(n).fill(0),margins=Array(n).fill(0);let p=0;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      let sum=0;for(let k=0;k<model.n_support[i];k++)sum+=model.dual_coef[j-1][start[i]+k]*K[start[i]+k];for(let k=0;k<model.n_support[j];k++)sum+=model.dual_coef[i][start[j]+k]*K[start[j]+k];sum+=model.intercept[p++];if(sum>0){votes[i]++;margins[i]+=Math.abs(sum);}else{votes[j]++;margins[j]+=Math.abs(sum);}
+    }
+    const score=votes.map((v,i)=>v+.001*margins[i]),probs=softmax(score),bi=votes.indexOf(Math.max(...votes));return{label:model.classes[bi],probs:Object.fromEntries(model.classes.map((c,i)=>[c,probs[i]]))};
+  }
+  return null;
+}
+function predictBundle(bundle,features){const x=scaleRow(features,bundle.scaler);return bundle.model.type.startsWith("sklearn_")?predictConverted(bundle.model,x):predictNativeModel(bundle.model,x);}
+
+function stratifiedSplit(items,testFrac=.25){
+  const groups={};items.forEach((it,i)=>(groups[it.label]??=[]).push(i));const test=new Set(),seed={v:42};for(const arr of Object.values(groups)){for(let i=arr.length-1;i>0;i--){const j=Math.floor(seededRandom(seed)*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}const n=Math.max(1,Math.floor(arr.length*testFrac));arr.slice(0,n).forEach(i=>test.add(i));}return{train:items.filter((_,i)=>!test.has(i)),test:items.filter((_,i)=>test.has(i))};
+}
+function trainModel(){
+  const labels=getLabels(),counts=Object.fromEntries(labels.map(l=>[l,dataset.filter(d=>d.label===l).length])),active=labels.filter(l=>counts[l]>0);if(active.length<2){alert("Collect at least two motions first.");return;}if(active.some(l=>counts[l]<2)){alert("Each trained motion needs at least two windows.");return;}
+  const usable=dataset.filter(d=>active.includes(d.label)),split=stratifiedSplit(usable,.25),trainItems=split.train.length>=active.length?split.train:usable,testItems=split.train.length>=active.length?split.test:[];const X=trainItems.map(d=>d.features),y=trainItems.map(d=>d.label),scaler=fitScaler(X),Xs=scaleMatrix(X,scaler),algorithm=$("algorithm").value;let model;
+  $("trainingReport").textContent="Training...";
+  if(algorithm==="KNN")model=trainKNN(Xs,y,active);else if(algorithm==="Random Forest")model=trainRandomForest(Xs,y,active);else model=trainLinearSVM(Xs,y,active);
+  modelBundle={model,scaler,feature_names:featureNames(),labels:active,settings:{samples_per_window:Number($("samplesPerWindow").value),sampling_frequency_hz:Number($("samplingHz").value),delay_between_readings_ms:Number($("delayMs").value),algorithm},trained_at:new Date().toISOString()};
+  let report=`Dataset windows used: ${usable.length}\nAlgorithm: ${algorithm}\nClass counts:\n${active.map(l=>`  ${l}: ${counts[l]}`).join("\n")}\n`;
+  if(testItems.length){let correct=0;const matrix=active.map(()=>Array(active.length).fill(0));for(const it of testItems){const p=predictBundle(modelBundle,it.features);if(p.label===it.label)correct++;matrix[active.indexOf(it.label)][active.indexOf(p.label)]++;}report+=`\nHoldout accuracy: ${(correct/testItems.length).toFixed(3)}\nConfusion matrix (rows=true, cols=pred):\n${matrix.map(r=>r.join("  ")).join("\n")}\nLabels: ${active.join(", ")}\n`;}
+  report+="\nModel trained and ready for realtime testing.";$("trainingReport").textContent=report;$("prediction").textContent="Model ready";renderProbabilities(Object.fromEntries(active.map(l=>[l,0])));
+}
+
+// ---------------- Realtime prediction ----------------
+function addPredictionRow(row){const n=modelBundle.settings.samples_per_window;predictionWindow.push(Object.fromEntries(CHANNELS.map(c=>[c,row[c]])));while(predictionWindow.length>n)predictionWindow.shift();const t=performance.now();if(predictionWindow.length===n&&t-lastPredictionAt>=200){lastPredictionAt=t;predictCurrentWindow();}}
+function predictCurrentWindow(){const f=extractFeatures(predictionWindow),p=predictBundle(modelBundle,f);if(!p)return;const best=p.probs[p.label]??0;$("prediction").textContent=`${p.label} ${(best*100).toFixed(1)}%`;renderProbabilities(p.probs);applyGameControl(p.label,best);}
+function toggleRealtime(){
+  if(!modelBundle){
+    alert("Train or load a model first.");
+    return;
+  }
+
+  if(!bleDevice?.gatt?.connected){
+    alert("Connect NanoMotionBLE first.");
+    return;
+  }
+
+  predicting=!predicting;
+  predictionWindow=[];
+  stableMotionLabel=null;
+  stableMotionCount=0;
+  releaseGameKey();
+
+  if(predicting){
+    $("gameEnabled").checked=true;
+    $("controlStatus").textContent="Realtime motion control enabled - collecting prediction window...";
+  }
+
+  $("realtimeBtn").textContent=
+    predicting ? "Stop realtime testing" : "Start realtime testing";
+
+  $("prediction").textContent=
+    predicting ? "Collecting window..." : "Testing stopped";
+
+  updateGameDebug(predicting ? "realtime started" : "realtime stopped");
+}
+function renderProbabilities(probs){const labels=modelBundle?.labels||getLabels();$("probabilityBox").innerHTML=labels.map(l=>{const p=probs[l]||0;return `<div class="probbar"><div>${escapeHtml(l)}</div><div class="bar"><div class="fill" style="width:${(p*100).toFixed(1)}%"></div></div><div>${(p*100).toFixed(1)}%</div></div>`;}).join("");}
+
+const BUILTIN_GAME_B64 = "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CjxtZXRhIGNoYXJzZXQ9IlVURi04Ij4KPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xLjAiPgo8dGl0bGU+R2VudGxlIEluZGlhIE1vdGlvbiBKb3VybmV5IC0gQSBCIEM8L3RpdGxlPgo8c3R5bGU+CiAgKiB7IGJveC1zaXppbmc6IGJvcmRlci1ib3g7IH0KICBib2R5IHsKICAgIG1hcmdpbjogMDsKICAgIG1pbi1oZWlnaHQ6IDEwMHZoOwogICAgcGFkZGluZzogMTRweDsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBqdXN0aWZ5LWNvbnRlbnQ6IGNlbnRlcjsKICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICBiYWNrZ3JvdW5kOiAjZjRmMWU4OwogICAgY29sb3I6ICMzMDNhMzI7CiAgICBmb250LWZhbWlseTogQXJpYWwsICJOb3RvIFNhbnMgRGV2YW5hZ2FyaSIsICJNYW5nYWwiLCBzYW5zLXNlcmlmOwogIH0KICAud3JhcCB7IHdpZHRoOiBtaW4oOTh2dywgMTA4MHB4KTsgfQogIC50b3AgewogICAgYmFja2dyb3VuZDogI2ZmZmRmODsKICAgIGJvcmRlcjogMXB4IHNvbGlkICNkOGQyYzU7CiAgICBib3JkZXItcmFkaXVzOiAxNnB4OwogICAgcGFkZGluZzogMTRweCAxOHB4OwogICAgbWFyZ2luLWJvdHRvbTogOXB4OwogIH0KICAudGl0bGUtcm93IHsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBqdXN0aWZ5LWNvbnRlbnQ6IHNwYWNlLWJldHdlZW47CiAgICBhbGlnbi1pdGVtczogZmxleC1zdGFydDsKICAgIGdhcDogMTZweDsKICAgIGZsZXgtd3JhcDogd3JhcDsKICB9CiAgaDEgeyBtYXJnaW46IDAgMCA1cHg7IGZvbnQtc2l6ZTogMjdweDsgfQogIC5zdWJ0aXRsZSB7IG1hcmdpbjogMDsgY29sb3I6ICM2ODcxNjk7IGZvbnQtc2l6ZTogMTZweDsgbGluZS1oZWlnaHQ6IDEuNDU7IH0KICAubGV2ZWwtY2hpcCB7CiAgICBwYWRkaW5nOiA3cHggMTNweDsKICAgIGJvcmRlci1yYWRpdXM6IDk5OXB4OwogICAgYmFja2dyb3VuZDogI2VlZjFlOTsKICAgIGJvcmRlcjogMXB4IHNvbGlkICNkMGQ2Yzk7CiAgICBmb250LXdlaWdodDogYm9sZDsKICAgIGZvbnQtc2l6ZTogMTZweDsKICAgIHdoaXRlLXNwYWNlOiBub3dyYXA7CiAgfQogIC5jb250cm9scyB7CiAgICBkaXNwbGF5OiBncmlkOwogICAgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOiByZXBlYXQoMywgMWZyKTsKICAgIGdhcDogMTJweDsKICAgIG1hcmdpbi10b3A6IDEycHg7CiAgICBmb250LXNpemU6IDE2cHg7CiAgfQogIC5jb250cm9sIHsKICAgIGRpc3BsYXk6IGZsZXg7CiAgICBhbGlnbi1pdGVtczogY2VudGVyOwogICAgZ2FwOiAxMHB4OwogICAgbWluLXdpZHRoOiAwOwogICAgcGFkZGluZzogOHB4IDEwcHg7CiAgICBib3JkZXI6IDFweCBzb2xpZCAjZTBkZGQ0OwogICAgYm9yZGVyLXJhZGl1czogMTBweDsKICAgIGJhY2tncm91bmQ6ICNmZmY7CiAgfQogIC5jb250cm9sIHNwYW4gewogICAgbGluZS1oZWlnaHQ6IDEuMzsKICB9CiAgLmNvbnRyb2wgc21hbGwgewogICAgZGlzcGxheTogYmxvY2s7CiAgICBjb2xvcjogIzZmNzg2ZjsKICAgIGZvbnQtc2l6ZTogMTNweDsKICAgIGxpbmUtaGVpZ2h0OiAxLjM1OwogICAgbWFyZ2luLXRvcDogMnB4OwogIH0KICBrYmQgewogICAgbWluLXdpZHRoOiAzOXB4OwogICAgdGV4dC1hbGlnbjogY2VudGVyOwogICAgcGFkZGluZzogNHB4IDlweDsKICAgIGJvcmRlcjogMXB4IHNvbGlkICNhOWE3OTc7CiAgICBib3JkZXItYm90dG9tLXdpZHRoOiAzcHg7CiAgICBib3JkZXItcmFkaXVzOiA3cHg7CiAgICBiYWNrZ3JvdW5kOiB3aGl0ZTsKICAgIGZvbnQtc2l6ZTogMTlweDsKICAgIGZvbnQtd2VpZ2h0OiBib2xkOwogIH0KCiAgLnByb2dyZXNzLXBhbmVsIHsKICAgIGJhY2tncm91bmQ6ICNmZmZmZmY7CiAgICBib3JkZXI6IDFweCBzb2xpZCAjZDhkMmM1OwogICAgYm9yZGVyLXJhZGl1czogMTRweDsKICAgIHBhZGRpbmc6IDExcHggMTRweCAxMnB4OwogICAgbWFyZ2luLWJvdHRvbTogOXB4OwogIH0KICAucHJvZ3Jlc3MtdGl0bGUgewogICAgZm9udC13ZWlnaHQ6IGJvbGQ7CiAgICBmb250LXNpemU6IDE3cHg7CiAgICBtYXJnaW4tYm90dG9tOiA4cHg7CiAgfQogIC5wcm9ncmVzcy1ncmlkIHsKICAgIGRpc3BsYXk6IGdyaWQ7CiAgICBncmlkLXRlbXBsYXRlLWNvbHVtbnM6IDE3MHB4IDFmciA1OHB4OwogICAgZ2FwOiA4cHggMTBweDsKICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICBmb250LXNpemU6IDE0cHg7CiAgfQogIC5wcm9ncmVzcy1ncmlkIHNtYWxsIHsKICAgIGZvbnQtc2l6ZTogMTJweDsKICAgIGNvbG9yOiAjNmQ3NTZmOwogIH0KICAuYmFyIHsKICAgIGhlaWdodDogMTRweDsKICAgIGJhY2tncm91bmQ6ICNlNGU4ZTM7CiAgICBib3JkZXItcmFkaXVzOiA5OTlweDsKICAgIG92ZXJmbG93OiBoaWRkZW47CiAgICBib3JkZXI6IDFweCBzb2xpZCAjZDRkOWQzOwogIH0KICAuZmlsbCB7CiAgICBoZWlnaHQ6IDEwMCU7CiAgICB3aWR0aDogMCU7CiAgICBib3JkZXItcmFkaXVzOiA5OTlweDsKICAgIHRyYW5zaXRpb246IHdpZHRoIDAuMThzIGxpbmVhcjsKICB9CiAgLmEtZmlsbCB7IGJhY2tncm91bmQ6ICM2ZjkzYmE7IH0KICAuYi1maWxsIHsgYmFja2dyb3VuZDogIzdlYTM2ZDsgfQogIC5jLWZpbGwgeyBiYWNrZ3JvdW5kOiAjZDlhODViOyB9CiAgLm92ZXJhbGwtZmlsbCB7IGJhY2tncm91bmQ6ICM4Zjc4YjM7IH0KCiAgY2FudmFzIHsKICAgIHdpZHRoOiAxMDAlOwogICAgaGVpZ2h0OiBhdXRvOwogICAgZGlzcGxheTogYmxvY2s7CiAgICBiYWNrZ3JvdW5kOiAjZmJmYWY1OwogICAgYm9yZGVyOiAxcHggc29saWQgI2Q3ZDFjNDsKICAgIGJvcmRlci1yYWRpdXM6IDE2cHg7CiAgICBvdXRsaW5lOiBub25lOwogICAgYm94LXNoYWRvdzogMCA4cHggMjhweCByZ2JhKDAsMCwwLC4wOCk7CiAgfQogIC5ub3RlIHsKICAgIHRleHQtYWxpZ246IGNlbnRlcjsKICAgIG1hcmdpbi10b3A6IDdweDsKICAgIGNvbG9yOiAjNmQ3NTZmOwogICAgZm9udC1zaXplOiAxNHB4OwogIH0KCiAgQG1lZGlhIChtYXgtd2lkdGg6IDgwMHB4KSB7CiAgICAuY29udHJvbHMgeyBncmlkLXRlbXBsYXRlLWNvbHVtbnM6IDFmcjsgfQogICAgLnByb2dyZXNzLWdyaWQgeyBncmlkLXRlbXBsYXRlLWNvbHVtbnM6IDExMHB4IDFmciA0OHB4OyB9CiAgICBoMSB7IGZvbnQtc2l6ZTogMjNweDsgfQogIH0KPC9zdHlsZT4KPC9oZWFkPgoKPGJvZHk+CjxkaXYgY2xhc3M9IndyYXAiPgogIDxkaXYgY2xhc3M9InRvcCI+CiAgICA8ZGl2IGNsYXNzPSJ0aXRsZS1yb3ciPgogICAgICA8ZGl2PgogICAgICAgIDxoMSBpZD0idGhlbWVUaXRsZSI+VHVsc2kgR2FyZGVuIC8g4KSk4KWB4KSy4KS44KWAIOCkteCkvuCkn+Ckv+CkleCkvjwvaDE+CiAgICAgICAgPHAgY2xhc3M9InN1YnRpdGxlIiBpZD0idGhlbWVTdWJ0aXRsZSI+CiAgICAgICAgICBNb3ZlIGdlbnRseSBhbmQgd2F0ZXIgdGhlIFR1bHNpIHBsYW50cy4KICAgICAgICA8L3A+CiAgICAgIDwvZGl2PgogICAgICA8ZGl2IGNsYXNzPSJsZXZlbC1jaGlwIiBpZD0ibGV2ZWxDaGlwIj5MZXZlbCAxIG9mIDU8L2Rpdj4KICAgIDwvZGl2PgoKICAgIDxkaXYgY2xhc3M9ImNvbnRyb2xzIj4KICAgICAgPGRpdiBjbGFzcz0iY29udHJvbCI+CiAgICAgICAgPGtiZD5hPC9rYmQ+CiAgICAgICAgPHNwYW4+PGI+TGVmdCAvIOCkrOCkvuCkr+CkvuCkgTwvYj48YnI+PHNtYWxsPk1vdmUgV3Jpc3QgLyDgpJXgpLLgpL7gpIgg4KS54KS/4KSy4KS+4KSP4KSBPC9zbWFsbD48L3NwYW4+CiAgICAgIDwvZGl2PgogICAgICA8ZGl2IGNsYXNzPSJjb250cm9sIj4KICAgICAgICA8a2JkPmI8L2tiZD4KICAgICAgICA8c3Bhbj48Yj5SaWdodCAvIOCkpuCkvuCkr+CkvuCkgTwvYj48YnI+PHNtYWxsPk1vdmUgRWxib3cgLyDgpJXgpYvgpLngpKjgpYAg4KS54KS/4KSy4KS+4KSP4KSBPC9zbWFsbD48L3NwYW4+CiAgICAgIDwvZGl2PgogICAgICA8ZGl2IGNsYXNzPSJjb250cm9sIj4KICAgICAgICA8a2JkPmM8L2tiZD4KICAgICAgICA8c3Bhbj48YiBpZD0iY0FjdGlvbkxhYmVsIj5XYXRlciAvIOCkquCkvuCkqOClgCDgpKbgpYfgpII8L2I+PGJyPjxzbWFsbD5Nb3ZlIFNob3VsZGVyIC8g4KSV4KSC4KSn4KS+IOCkueCkv+CksuCkvuCkj+CkgTwvc21hbGw+PC9zcGFuPgogICAgICA8L2Rpdj4KICAgIDwvZGl2PgogIDwvZGl2PgoKICA8ZGl2IGNsYXNzPSJwcm9ncmVzcy1wYW5lbCI+CiAgICA8ZGl2IGNsYXNzPSJwcm9ncmVzcy10aXRsZSI+TW90aW9uIFByb2dyZXNzIC8g4KSX4KSk4KS/IOCkquCljeCksOCkl+CkpOCkvzwvZGl2PgogICAgPGRpdiBjbGFzcz0icHJvZ3Jlc3MtZ3JpZCI+CiAgICAgIDxkaXY+TW90aW9uIEEg4oCUIExlZnQgPHNtYWxsPihXcmlzdCk8L3NtYWxsPjwvZGl2PgogICAgICA8ZGl2IGNsYXNzPSJiYXIiPjxkaXYgY2xhc3M9ImZpbGwgYS1maWxsIiBpZD0iYmFyQSI+PC9kaXY+PC9kaXY+CiAgICAgIDxkaXYgaWQ9InBjdEEiPjAlPC9kaXY+CgogICAgICA8ZGl2Pk1vdGlvbiBCIOKAlCBSaWdodCA8c21hbGw+KEVsYm93KTwvc21hbGw+PC9kaXY+CiAgICAgIDxkaXYgY2xhc3M9ImJhciI+PGRpdiBjbGFzcz0iZmlsbCBiLWZpbGwiIGlkPSJiYXJCIj48L2Rpdj48L2Rpdj4KICAgICAgPGRpdiBpZD0icGN0QiI+MCU8L2Rpdj4KCiAgICAgIDxkaXYgaWQ9Im1vdGlvbkNUZXh0Ij5Nb3Rpb24gQyDigJQgV2F0ZXI8L2Rpdj4KICAgICAgPGRpdiBjbGFzcz0iYmFyIj48ZGl2IGNsYXNzPSJmaWxsIGMtZmlsbCIgaWQ9ImJhckMiPjwvZGl2PjwvZGl2PgogICAgICA8ZGl2IGlkPSJwY3RDIj4wJTwvZGl2PgoKICAgICAgPGRpdj48Yj5MZXZlbCBQcm9ncmVzczwvYj48L2Rpdj4KICAgICAgPGRpdiBjbGFzcz0iYmFyIj48ZGl2IGNsYXNzPSJmaWxsIG92ZXJhbGwtZmlsbCIgaWQ9ImJhck92ZXJhbGwiPjwvZGl2PjwvZGl2PgogICAgICA8ZGl2IGlkPSJwY3RPdmVyYWxsIj48Yj4wJTwvYj48L2Rpdj4KICAgIDwvZGl2PgogIDwvZGl2PgoKICA8Y2FudmFzIGlkPSJnYW1lIiB3aWR0aD0iMTA0MCIgaGVpZ2h0PSI2NjAiIHRhYmluZGV4PSIwIj48L2NhbnZhcz4KCiAgPGRpdiBjbGFzcz0ibm90ZSI+CiAgICBVc2UgPGI+SE9MRCBtb2RlPC9iPiBpbiB0aGUgUHl0aG9uIG1vdGlvbi1jb250cm9sIEdVSS4gTW92ZSBjbG9zZSB0byB0aGUgdGFyZ2V0IGJlZm9yZSBwcmVzc2luZyA8Yj5jPC9iPi4gTm8gc2NvcmUg4oCiIE5vIHRpbWVyIOKAoiBObyBsaXZlcyDigKIgTm8gZ2FtZSBlbmRpbmcuCiAgPC9kaXY+CjwvZGl2PgoKPHNjcmlwdD4KKCgpID0+IHsKICAidXNlIHN0cmljdCI7CgogIGNvbnN0IGNhbnZhcyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJnYW1lIik7CiAgY29uc3QgY3R4ID0gY2FudmFzLmdldENvbnRleHQoIjJkIik7CiAgY29uc3QgVyA9IGNhbnZhcy53aWR0aCwgSCA9IGNhbnZhcy5oZWlnaHQ7CgogIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQogIC8vIEdlbnRsZSBlbGRlcmx5LWZyaWVuZGx5IGNvbnRyb2wgc2V0dGluZ3MKICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICBjb25zdCBQTEFZRVJfU1BFRUQgPSAxNDU7ICAgICAgIC8vIHNsb3cgY29udGludW91cyBtb3ZlbWVudAogIGNvbnN0IFRBUF9TVEVQID0gMTY7ICAgICAgICAgICAgLy8gdmlzaWJsZSByZXNwb25zZSBldmVuIGZvciBhIGJyaWVmIGFjdGl2YXRpb24KICBjb25zdCBSQU5HRSA9IDk1OyAgICAgICAgICAgICAgICAvLyBtdXN0IGJlIG5lYXIgdGhlIHRhcmdldCBmb3IgTW90aW9uIEMKICBjb25zdCBBX1RBUkdFVF9TRUNPTkRTID0gMy4wOwogIGNvbnN0IEJfVEFSR0VUX1NFQ09ORFMgPSAzLjA7CiAgY29uc3QgQ19UQVJHRVRfQUNUSU9OUyA9IDM7CgogIC8vIFByb2dyZXNzaXZlIGRpZmZpY3VsdHk6IHNhbWUgZ2FtZSwgb25seSBtb3JlIHJlcXVpcmVkIG1vdGlvbnMuCiAgZnVuY3Rpb24gY3VycmVudEFUYXJnZXQoKXsgcmV0dXJuIFszLjAsIDUuMCwgNy4wLCA5LjAsIDEyLjBdW2xldmVsSW5kZXhdOyB9CiAgZnVuY3Rpb24gY3VycmVudEJUYXJnZXQoKXsgcmV0dXJuIFszLjAsIDUuMCwgNy4wLCA5LjAsIDEyLjBdW2xldmVsSW5kZXhdOyB9CiAgZnVuY3Rpb24gY3VycmVudENUYXJnZXQoKXsgcmV0dXJuIFsyLCAzLCA0LCA1LCA2XVtsZXZlbEluZGV4XTsgfQogIGNvbnN0IENfQ09PTERPV05fTVMgPSA2NTA7CiAgY29uc3QgTEVWRUxfQ0hBTkdFX0RFTEFZX01TID0gMTgwMDsKCiAgY29uc3QgR1JPVU5EX1kgPSA1MjU7CiAgY29uc3QgUExBWUVSX1cgPSA2NjsKICBjb25zdCBQTEFZRVJfSCA9IDg0OwoKICBjb25zdCBsZXZlbHMgPSBbCiAgICB7CiAgICAgIHRpdGxlOiAiVHVsc2kgR2FyZGVuIC8g4KSk4KWB4KSy4KS44KWAIOCkteCkvuCkn+Ckv+CkleCkviIsCiAgICAgIHN1YnRpdGxlOiAiTW92ZSBnZW50bHkgdGhyb3VnaCB0aGUgY291cnR5YXJkLCBnbyBuZWFyIGEgVHVsc2kgcGxhbnQsIGFuZCB0aGVuIHdhdGVyIGl0LiIsCiAgICAgIGNMYWJlbDogIldhdGVyIC8g4KSq4KS+4KSo4KWAIOCkpuClh+CkgiIsCiAgICAgIGNNb3Rpb246ICJNb3Rpb24gQyDigJQgV2F0ZXIiLAogICAgICBtZXNzYWdlOiAiTW92ZSBnZW50bHkgdG93YXJkIGEgVHVsc2kgcGxhbnQgYW5kIGdvIG5lYXIgaXQuIiwKICAgICAgZG9uZTogIkJlYXV0aWZ1bC4gVGhlIFR1bHNpIGdhcmRlbiBpcyByZWZyZXNoZWQuIiwKICAgICAgYmc6ICIjZWVmNGU5IiwKICAgICAgYWNjZW50OiAiIzRkOGQ1OSIsCiAgICAgIHR5cGU6ICJ0dWxzaSIKICAgIH0sCiAgICB7CiAgICAgIHRpdGxlOiAiRGl5YSBDb3VydHlhcmQgLyDgpKbgpYDgpKog4KSG4KSB4KSX4KSoIiwKICAgICAgc3VidGl0bGU6ICJXYWxrIHNsb3dseSBhY3Jvc3MgdGhlIGNvdXJ0eWFyZCwgZ28gbmVhciBhIGRpeWEsIGFuZCB0aGVuIGxpZ2h0IGl0LiIsCiAgICAgIGNMYWJlbDogIkxpZ2h0IERpeWEgLyDgpKbgpYDgpKog4KSc4KSy4KS+4KSP4KSBIiwKICAgICAgY01vdGlvbjogIk1vdGlvbiBDIOKAlCBMaWdodCBEaXlhIiwKICAgICAgbWVzc2FnZTogIk1vdmUgZ2VudGx5IHRvd2FyZCBhIGRpeWEgYW5kIGdvIG5lYXIgaXQgYmVmb3JlIGxpZ2h0aW5nIGl0LiIsCiAgICAgIGRvbmU6ICJXb25kZXJmdWwuIFRoZSBjb3VydHlhcmQgaXMgZ2xvd2luZyBzb2Z0bHkuIiwKICAgICAgYmc6ICIjZjhlZWRmIiwKICAgICAgYWNjZW50OiAiI2Q2OTQzZCIsCiAgICAgIHR5cGU6ICJkaXlhIgogICAgfSwKICAgIHsKICAgICAgdGl0bGU6ICJSYW5nb2xpIFBhdGggLyDgpLDgpILgpJfgpYvgpLLgpYAg4KSq4KSlIiwKICAgICAgc3VidGl0bGU6ICJNb3ZlIGNhbG1seSBhbG9uZyB0aGUgcGF0aCwgZ28gbmVhciBhIHJhbmdvbGksIGFuZCB0aGVuIGFkZCBjb2xvdXIuIiwKICAgICAgY0xhYmVsOiAiQWRkIENvbG91ciAvIOCksOCkguCklyDgpK3gpLDgpYfgpIIiLAogICAgICBjTW90aW9uOiAiTW90aW9uIEMg4oCUIEFkZCBDb2xvdXIiLAogICAgICBtZXNzYWdlOiAiTW92ZSBnZW50bHkgdG93YXJkIGEgcmFuZ29saSBhbmQgZ28gbmVhciBpdCBiZWZvcmUgYWRkaW5nIGNvbG91ci4iLAogICAgICBkb25lOiAiTG92ZWx5LiBUaGUgcmFuZ29saSBpcyBiZWNvbWluZyBjb2xvdXJmdWwuIiwKICAgICAgYmc6ICIjZjRlY2YzIiwKICAgICAgYWNjZW50OiAiI2E3NjA5NSIsCiAgICAgIHR5cGU6ICJyYW5nb2xpIgogICAgfSwKICAgIHsKICAgICAgdGl0bGU6ICJMb3R1cyBQb25kIC8g4KSV4KSu4KSyIOCkuOCksOCli+CkteCksCIsCiAgICAgIHN1YnRpdGxlOiAiV2FsayBiZXNpZGUgdGhlIHBvbmQsIGdvIG5lYXIgYSBsb3R1cyBzcG90LCBhbmQgdGhlbiBwbGFjZSB0aGUgbG90dXMuIiwKICAgICAgY0xhYmVsOiAiUGxhY2UgTG90dXMgLyDgpJXgpK7gpLIg4KSw4KSW4KWH4KSCIiwKICAgICAgY01vdGlvbjogIk1vdGlvbiBDIOKAlCBQbGFjZSBMb3R1cyIsCiAgICAgIG1lc3NhZ2U6ICJNb3ZlIGdlbnRseSB0b3dhcmQgYSBsb3R1cyBzcG90IGFuZCBnbyBuZWFyIGl0IGJlZm9yZSBwbGFjaW5nIHRoZSBsb3R1cy4iLAogICAgICBkb25lOiAiUGVhY2VmdWwuIFRoZSBwb25kIG5vdyBoYXMgYmxvb21pbmcgbG90dXNlcy4iLAogICAgICBiZzogIiNlN2YyZjMiLAogICAgICBhY2NlbnQ6ICIjNGE4YjkyIiwKICAgICAgdHlwZTogImxvdHVzIgogICAgfSwKICAgIHsKICAgICAgdGl0bGU6ICJQZWFjb2NrIEdhcmRlbiAvIOCkruCli+CksCDgpIngpKbgpY3gpK/gpL7gpKgiLAogICAgICBzdWJ0aXRsZTogIlN0cm9sbCBzbG93bHkgdGhyb3VnaCB0aGUgZ2FyZGVuLCBnbyBuZWFyIGEgcGVhY29jaywgYW5kIHRoZW4gZ3JlZXQgaXQuIiwKICAgICAgY0xhYmVsOiAiR3JlZXQgLyDgpKjgpK7gpLjgpY3gpKTgpYciLAogICAgICBjTW90aW9uOiAiTW90aW9uIEMg4oCUIEdyZWV0IiwKICAgICAgbWVzc2FnZTogIk1vdmUgZ2VudGx5IHRvd2FyZCBhIHBlYWNvY2sgYW5kIGdvIG5lYXIgaXQgYmVmb3JlIGdyZWV0aW5nIGl0LiIsCiAgICAgIGRvbmU6ICJOYW1hc3RlLiBZb3UgY29tcGxldGVkIGFsbCBmaXZlIGFjdGl2aXRpZXMgZ2VudGx5LiIsCiAgICAgIGJnOiAiI2VhZjFlNSIsCiAgICAgIGFjY2VudDogIiM0ZjdlNjMiLAogICAgICB0eXBlOiAicGVhY29jayIKICAgIH0KICBdOwoKICBjb25zdCBrZXlTdGF0ZSA9IHsgYTpmYWxzZSwgYjpmYWxzZSwgYzpmYWxzZSB9OwoKICBsZXQgbGV2ZWxJbmRleCA9IDA7CiAgbGV0IGN5Y2xlID0gMTsKICBsZXQgcGxheWVyWCA9IFcvMiAtIFBMQVlFUl9XLzI7CiAgbGV0IGxhc3RGcmFtZSA9IHBlcmZvcm1hbmNlLm5vdygpOwogIGxldCBsYXN0Q0FjdGlvbiA9IDA7CgogIGxldCBwcm9ncmVzc0EgPSAwOwogIGxldCBwcm9ncmVzc0IgPSAwOwogIGxldCBwcm9ncmVzc0MgPSAwOwoKICBsZXQgbWVzc2FnZSA9IGxldmVsc1swXS5tZXNzYWdlOwogIGxldCBtZXNzYWdlVW50aWwgPSAwOwogIGxldCBsZXZlbENvbXBsZXRlQXQgPSAwOwoKICAvLyB0aGVtZSBpbnRlcmFjdGlvbiBzdGF0ZQogIGxldCBhY3Rpb25Qb2ludHMgPSBbXTsKICBsZXQgdGhlbWVBY3Rpb25zID0gMDsKCiAgY29uc3QgZWwgPSBpZCA9PiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZChpZCk7CgogIGZ1bmN0aW9uIGNsYW1wKHYsbWluLG1heCl7IHJldHVybiBNYXRoLm1heChtaW4sIE1hdGgubWluKG1heCx2KSk7IH0KCiAgZnVuY3Rpb24gcnIoeCx5LHcsaCxyLGZpbGwsc3Ryb2tlPW51bGwpewogICAgY3R4LmJlZ2luUGF0aCgpOwogICAgY3R4LnJvdW5kUmVjdCh4LHksdyxoLHIpOwogICAgY3R4LmZpbGxTdHlsZT1maWxsOyBjdHguZmlsbCgpOwogICAgaWYoc3Ryb2tlKXsKICAgICAgY3R4LnN0cm9rZVN0eWxlPXN0cm9rZTsgY3R4LmxpbmVXaWR0aD0yOyBjdHguc3Ryb2tlKCk7CiAgICB9CiAgfQoKICBmdW5jdGlvbiBjaXJjbGUoeCx5LHIsZmlsbCxzdHJva2U9bnVsbCl7CiAgICBjdHguYmVnaW5QYXRoKCk7CiAgICBjdHguYXJjKHgseSxyLDAsTWF0aC5QSSoyKTsKICAgIGN0eC5maWxsU3R5bGU9ZmlsbDsgY3R4LmZpbGwoKTsKICAgIGlmKHN0cm9rZSl7Y3R4LnN0cm9rZVN0eWxlPXN0cm9rZTtjdHgubGluZVdpZHRoPTI7Y3R4LnN0cm9rZSgpO30KICB9CgogIGZ1bmN0aW9uIHVwZGF0ZUxhYmVscygpewogICAgY29uc3QgTD1sZXZlbHNbbGV2ZWxJbmRleF07CiAgICBlbCgidGhlbWVUaXRsZSIpLnRleHRDb250ZW50PUwudGl0bGU7CiAgICBlbCgidGhlbWVTdWJ0aXRsZSIpLnRleHRDb250ZW50PUwuc3VidGl0bGU7CiAgICBlbCgibGV2ZWxDaGlwIikudGV4dENvbnRlbnQ9YExldmVsICR7bGV2ZWxJbmRleCsxfSBvZiA1IOKAoiBDeWNsZSAke2N5Y2xlfWA7CiAgICBlbCgiY0FjdGlvbkxhYmVsIikudGV4dENvbnRlbnQ9TC5jTGFiZWw7CiAgICBlbCgibW90aW9uQ1RleHQiKS50ZXh0Q29udGVudD1MLmNNb3Rpb24rIiAoU2hvdWxkZXIpIjsKICB9CgogIGZ1bmN0aW9uIHVwZGF0ZVByb2dyZXNzVUkoKXsKICAgIGNvbnN0IGEgPSBjbGFtcChwcm9ncmVzc0EvY3VycmVudEFUYXJnZXQoKSoxMDAsMCwxMDApOwogICAgY29uc3QgYiA9IGNsYW1wKHByb2dyZXNzQi9jdXJyZW50QlRhcmdldCgpKjEwMCwwLDEwMCk7CiAgICBjb25zdCBjID0gY2xhbXAocHJvZ3Jlc3NDL2N1cnJlbnRDVGFyZ2V0KCkqMTAwLDAsMTAwKTsKICAgIGNvbnN0IG92ZXJhbGwgPSAoYStiK2MpLzM7CgogICAgZWwoImJhckEiKS5zdHlsZS53aWR0aD1hKyIlIjsKICAgIGVsKCJiYXJCIikuc3R5bGUud2lkdGg9YisiJSI7CiAgICBlbCgiYmFyQyIpLnN0eWxlLndpZHRoPWMrIiUiOwogICAgZWwoImJhck92ZXJhbGwiKS5zdHlsZS53aWR0aD1vdmVyYWxsKyIlIjsKCiAgICBlbCgicGN0QSIpLnRleHRDb250ZW50PU1hdGgucm91bmQoYSkrIiUiOwogICAgZWwoInBjdEIiKS50ZXh0Q29udGVudD1NYXRoLnJvdW5kKGIpKyIlIjsKICAgIGVsKCJwY3RDIikudGV4dENvbnRlbnQ9TWF0aC5yb3VuZChjKSsiJSI7CiAgICBlbCgicGN0T3ZlcmFsbCIpLmlubmVySFRNTD0iPGI+IitNYXRoLnJvdW5kKG92ZXJhbGwpKyIlPC9iPiI7CgogICAgaWYoYT49MTAwICYmIGI+PTEwMCAmJiBjPj0xMDAgJiYgIWxldmVsQ29tcGxldGVBdCl7CiAgICAgIGxldmVsQ29tcGxldGVBdD1wZXJmb3JtYW5jZS5ub3coKTsKICAgICAgbWVzc2FnZT1sZXZlbHNbbGV2ZWxJbmRleF0uZG9uZTsKICAgICAgbWVzc2FnZVVudGlsPWxldmVsQ29tcGxldGVBdCtMRVZFTF9DSEFOR0VfREVMQVlfTVM7CiAgICB9CiAgfQoKICBmdW5jdGlvbiBjcmVhdGVBY3Rpb25Qb2ludHMoKXsKICAgIGFjdGlvblBvaW50cz1bCiAgICAgIHt4OjE4MCxhY3RpdmU6ZmFsc2V9LAogICAgICB7eDo1MjAsYWN0aXZlOmZhbHNlfSwKICAgICAge3g6ODYwLGFjdGl2ZTpmYWxzZX0KICAgIF07CiAgICB0aGVtZUFjdGlvbnM9MDsKICB9CgogIGZ1bmN0aW9uIGdldE5lYXJlc3RJbmFjdGl2ZVBvaW50KCl7CiAgICBjb25zdCBwYyA9IHBsYXllclggKyBQTEFZRVJfVyAvIDI7CiAgICBsZXQgbmVhcmVzdCA9IG51bGw7CiAgICBsZXQgYmVzdERpc3RhbmNlID0gSW5maW5pdHk7CgogICAgZm9yKGNvbnN0IHAgb2YgYWN0aW9uUG9pbnRzKXsKICAgICAgaWYocC5hY3RpdmUpIGNvbnRpbnVlOwogICAgICBjb25zdCBkID0gTWF0aC5hYnMocGMgLSBwLngpOwogICAgICBpZihkIDwgYmVzdERpc3RhbmNlKXsKICAgICAgICBiZXN0RGlzdGFuY2UgPSBkOwogICAgICAgIG5lYXJlc3QgPSBwOwogICAgICB9CiAgICB9CgogICAgcmV0dXJuIHsgcG9pbnQ6IG5lYXJlc3QsIGRpc3RhbmNlOiBiZXN0RGlzdGFuY2UgfTsKICB9CgogIGZ1bmN0aW9uIHJlc2V0TGV2ZWwoKXsKICAgIHByb2dyZXNzQT0wOwogICAgcHJvZ3Jlc3NCPTA7CiAgICBwcm9ncmVzc0M9MDsKICAgIHBsYXllclg9Vy8yLVBMQVlFUl9XLzI7CiAgICBsZXZlbENvbXBsZXRlQXQ9MDsKICAgIG1lc3NhZ2U9bGV2ZWxzW2xldmVsSW5kZXhdLm1lc3NhZ2U7CiAgICBtZXNzYWdlVW50aWw9MDsKICAgIGNyZWF0ZUFjdGlvblBvaW50cygpOwogICAgdXBkYXRlTGFiZWxzKCk7CiAgICB1cGRhdGVQcm9ncmVzc1VJKCk7CiAgfQoKICBmdW5jdGlvbiBuZXh0TGV2ZWwoKXsKICAgIGlmKGxldmVsSW5kZXg8bGV2ZWxzLmxlbmd0aC0xKXsKICAgICAgbGV2ZWxJbmRleCsrOwogICAgfSBlbHNlIHsKICAgICAgbGV2ZWxJbmRleD0wOwogICAgICBjeWNsZSsrOwogICAgfQogICAgcmVzZXRMZXZlbCgpOwogIH0KCiAgZnVuY3Rpb24gbW92ZVN0ZXAoZGlyKXsKICAgIHBsYXllclg9Y2xhbXAocGxheWVyWCtkaXIqVEFQX1NURVAsMzAsVy1QTEFZRVJfVy0zMCk7CiAgfQoKICBmdW5jdGlvbiBwZXJmb3JtQ0FjdGlvbihub3cpewogICAgaWYobm93LWxhc3RDQWN0aW9uPENfQ09PTERPV05fTVMpIHJldHVybjsKICAgIGxhc3RDQWN0aW9uPW5vdzsKCiAgICBsZXQgcmVzdWx0ID0gZ2V0TmVhcmVzdEluYWN0aXZlUG9pbnQoKTsKCiAgICBpZighcmVzdWx0LnBvaW50KXsKICAgICAgLy8gUmV1c2UgdGhlIHNhbWUgdGhyZWUgdGFyZ2V0cyB3aGVuIGEgaGlnaGVyIGxldmVsIHJlcXVpcmVzIG1vcmUgQyBtb3Rpb25zLgogICAgICAvLyBWaXN1YWwgbGF5b3V0IHJlbWFpbnMgdW5jaGFuZ2VkLgogICAgICBhY3Rpb25Qb2ludHMuZm9yRWFjaChwID0+IHAuYWN0aXZlID0gZmFsc2UpOwogICAgICByZXN1bHQgPSBnZXROZWFyZXN0SW5hY3RpdmVQb2ludCgpOwogICAgfQoKICAgIGlmKHJlc3VsdC5wb2ludCAmJiByZXN1bHQuZGlzdGFuY2UgPD0gUkFOR0UpewogICAgICByZXN1bHQucG9pbnQuYWN0aXZlID0gdHJ1ZTsKCiAgICAgIGlmKHByb2dyZXNzQyA8IGN1cnJlbnRDVGFyZ2V0KCkpIHByb2dyZXNzQysrOwogICAgICB0aGVtZUFjdGlvbnMrKzsKCiAgICAgIG1lc3NhZ2U9Ikdvb2QuIFlvdSB3ZXJlIGNsb3NlIGVub3VnaC4gQ29udGludWUgZ2VudGx5IGF0IHlvdXIgb3duIHBhY2UuIjsKICAgICAgbWVzc2FnZVVudGlsPW5vdysxMzAwOwogICAgfSBlbHNlIHsKICAgICAgbWVzc2FnZT0iUGxlYXNlIG1vdmUgY2xvc2VyIHRvIHRoZSBoaWdobGlnaHRlZCB0YXJnZXQgYmVmb3JlIHVzaW5nIE1vdGlvbiBDLiI7CiAgICAgIG1lc3NhZ2VVbnRpbD1ub3crMTcwMDsKICAgIH0KCiAgICB1cGRhdGVQcm9ncmVzc1VJKCk7CiAgfQoKICBmdW5jdGlvbiB1cGRhdGUoZHQsbm93KXsKICAgIGxldCBkaXJlY3Rpb249MDsKICAgIGNvbnN0IGxlZnRMaW1pdCA9IDMwOwogICAgY29uc3QgcmlnaHRMaW1pdCA9IFcgLSBQTEFZRVJfVyAtIDMwOwoKICAgIGlmKGtleVN0YXRlLmEgJiYgIWtleVN0YXRlLmIpewogICAgICBkaXJlY3Rpb249LTE7CgogICAgICAvLyBDb3VudCBNb3Rpb24gQSBvbmx5IHdoaWxlIHRoZSBjaGFyYWN0ZXIgaXMgZ2VudWluZWx5IG1vdmluZyBsZWZ0LgogICAgICBpZihwbGF5ZXJYID4gbGVmdExpbWl0ICsgMC41KXsKICAgICAgICBwcm9ncmVzc0E9TWF0aC5taW4oY3VycmVudEFUYXJnZXQoKSwgcHJvZ3Jlc3NBK2R0KTsKICAgICAgfQogICAgfSBlbHNlIGlmKGtleVN0YXRlLmIgJiYgIWtleVN0YXRlLmEpewogICAgICBkaXJlY3Rpb249MTsKCiAgICAgIC8vIENvdW50IE1vdGlvbiBCIG9ubHkgd2hpbGUgdGhlIGNoYXJhY3RlciBpcyBnZW51aW5lbHkgbW92aW5nIHJpZ2h0LgogICAgICBpZihwbGF5ZXJYIDwgcmlnaHRMaW1pdCAtIDAuNSl7CiAgICAgICAgcHJvZ3Jlc3NCPU1hdGgubWluKGN1cnJlbnRCVGFyZ2V0KCksIHByb2dyZXNzQitkdCk7CiAgICAgIH0KICAgIH0KCiAgICBwbGF5ZXJYPWNsYW1wKHBsYXllclgrZGlyZWN0aW9uKlBMQVlFUl9TUEVFRCpkdCxsZWZ0TGltaXQscmlnaHRMaW1pdCk7CgogICAgaWYobWVzc2FnZVVudGlsICYmIG5vdz5tZXNzYWdlVW50aWwgJiYgIWxldmVsQ29tcGxldGVBdCl7CiAgICAgIG1lc3NhZ2U9bGV2ZWxzW2xldmVsSW5kZXhdLm1lc3NhZ2U7CiAgICAgIG1lc3NhZ2VVbnRpbD0wOwogICAgfQoKICAgIGlmKGxldmVsQ29tcGxldGVBdCAmJiBub3ctbGV2ZWxDb21wbGV0ZUF0Pj1MRVZFTF9DSEFOR0VfREVMQVlfTVMpewogICAgICBuZXh0TGV2ZWwoKTsKICAgIH0KCiAgICB1cGRhdGVQcm9ncmVzc1VJKCk7CiAgfQoKICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICAvLyBTaGFyZWQgZWxkZXJseSBjaGFyYWN0ZXIKICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICBmdW5jdGlvbiBkcmF3UGVyc29uKCl7CiAgICBjb25zdCB5PUdST1VORF9ZLVBMQVlFUl9IOwoKICAgIHJyKHBsYXllclgrMTQseSszMSwzOCw0NywxMiwiIzcxOGVhZSIsIiM1MzZjODgiKTsKICAgIGNpcmNsZShwbGF5ZXJYK1BMQVlFUl9XLzIseSsxNywxNiwiI2Q4YWI4NiIpOwoKICAgIGN0eC5iZWdpblBhdGgoKTsKICAgIGN0eC5hcmMocGxheWVyWCtQTEFZRVJfVy8yLHkrMTIsMTYsTWF0aC5QSSxNYXRoLlBJKjIpOwogICAgY3R4LnN0cm9rZVN0eWxlPSIjZWVlZWVhIjtjdHgubGluZVdpZHRoPTY7Y3R4LnN0cm9rZSgpOwoKICAgIGN0eC5zdHJva2VTdHlsZT0iIzRmNTk2MyI7Y3R4LmxpbmVXaWR0aD03OwogICAgY3R4LmJlZ2luUGF0aCgpO2N0eC5tb3ZlVG8ocGxheWVyWCsyNix5Kzc0KTtjdHgubGluZVRvKHBsYXllclgrMjMsR1JPVU5EX1kpO2N0eC5zdHJva2UoKTsKICAgIGN0eC5iZWdpblBhdGgoKTtjdHgubW92ZVRvKHBsYXllclgrNDAseSs3NCk7Y3R4LmxpbmVUbyhwbGF5ZXJYKzQzLEdST1VORF9ZKTtjdHguc3Ryb2tlKCk7CgogICAgLy8gd2Fsa2luZyBzdGljawogICAgY3R4LnN0cm9rZVN0eWxlPSIjOGI2NzQ4IjtjdHgubGluZVdpZHRoPTQ7CiAgICBjdHguYmVnaW5QYXRoKCk7Y3R4Lm1vdmVUbyhwbGF5ZXJYKzU5LHkrNTIpO2N0eC5saW5lVG8ocGxheWVyWCs2MyxHUk9VTkRfWSk7Y3R4LnN0cm9rZSgpOwogICAgY3R4LmJlZ2luUGF0aCgpO2N0eC5hcmMocGxheWVyWCs1Nyx5KzUyLDcsTWF0aC5QSSxNYXRoLlBJKjEuNyk7Y3R4LnN0cm9rZSgpOwogIH0KCiAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiAgLy8gVGhlbWUgZHJhd2luZ3MKICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICBmdW5jdGlvbiBkcmF3VHVsc2lQb2ludChwKXsKICAgIHJyKHAueC0zNSxHUk9VTkRfWS0zNyw3MCw0Myw4LCIjYjk2ZjQ1IiwiIzhiNTEzMyIpOwogICAgY3R4LnN0cm9rZVN0eWxlPSIjNGQ3NjUxIjtjdHgubGluZVdpZHRoPTY7CiAgICBjdHguYmVnaW5QYXRoKCk7Y3R4Lm1vdmVUbyhwLngsR1JPVU5EX1ktMzcpO2N0eC5saW5lVG8ocC54LEdST1VORF9ZLTExNSk7Y3R4LnN0cm9rZSgpOwoKICAgIGNvbnN0IGNvbD1wLmFjdGl2ZT8iIzQzYTM1NCI6IiM3MTk4NzIiOwogICAgZm9yKGNvbnN0IFtkeCxkeV0gb2YgW1stMjIsLTYwXSxbMjIsLTczXSxbLTI0LC04OF0sWzIyLC0xMDJdLFswLC0xMTldXSl7CiAgICAgIGN0eC5iZWdpblBhdGgoKTtjdHguZWxsaXBzZShwLngrZHgsR1JPVU5EX1krZHksMTAsMTcsZHg8MD8tLjY6LjYsMCxNYXRoLlBJKjIpO2N0eC5maWxsU3R5bGU9Y29sO2N0eC5maWxsKCk7CiAgICB9CiAgICBpZihwLmFjdGl2ZSkgY2lyY2xlKHAueCxHUk9VTkRfWS0xMzIsMTAsIiNlNDliYWEiKTsKICB9CgogIGZ1bmN0aW9uIGRyYXdEaXlhUG9pbnQocCl7CiAgICAvLyBwZWRlc3RhbAogICAgcnIocC54LTM4LEdST1VORF9ZLTE4LDc2LDIwLDcsIiNjNzg4NGYiLCIjOWE2NDM4Iik7CiAgICAvLyBkaXlhIGJvd2wKICAgIGN0eC5iZWdpblBhdGgoKTsKICAgIGN0eC5tb3ZlVG8ocC54LTI4LEdST1VORF9ZLTM1KTsKICAgIGN0eC5xdWFkcmF0aWNDdXJ2ZVRvKHAueCxHUk9VTkRfWS0xMCxwLngrMjgsR1JPVU5EX1ktMzUpOwogICAgY3R4LmNsb3NlUGF0aCgpOwogICAgY3R4LmZpbGxTdHlsZT0iI2M4NmUzZSI7Y3R4LmZpbGwoKTsKCiAgICBpZihwLmFjdGl2ZSl7CiAgICAgIGN0eC5iZWdpblBhdGgoKTsKICAgICAgY3R4Lm1vdmVUbyhwLngsR1JPVU5EX1ktNDIpOwogICAgICBjdHgucXVhZHJhdGljQ3VydmVUbyhwLngtMTIsR1JPVU5EX1ktNjAscC54LEdST1VORF9ZLTc2KTsKICAgICAgY3R4LnF1YWRyYXRpY0N1cnZlVG8ocC54KzEyLEdST1VORF9ZLTYwLHAueCxHUk9VTkRfWS00Mik7CiAgICAgIGN0eC5maWxsU3R5bGU9IiNmMmI0M2YiO2N0eC5maWxsKCk7CiAgICAgIGNpcmNsZShwLngsR1JPVU5EX1ktNTYsNSwiI2ZmZjFhMyIpOwogICAgfQogIH0KCiAgZnVuY3Rpb24gZHJhd1JhbmdvbGlQb2ludChwLGkpewogICAgY29uc3QgY29scz1wLmFjdGl2ZT9bIiNkMDViNzgiLCIjZTdhMDNkIiwiIzRmOWE3OCIsIiM3MzVkYTQiXTpbIiNjNmI5YzQiLCIjZDNjM2FjIiwiI2FmYzdiZCIsIiNiZGI2YzkiXTsKICAgIGZvcihsZXQgaz0wO2s8ODtrKyspewogICAgICBjb25zdCBhPWsqTWF0aC5QSS80OwogICAgICBjaXJjbGUocC54K01hdGguY29zKGEpKjI2LEdST1VORF9ZLTI4K01hdGguc2luKGEpKjI2LDksY29sc1trJWNvbHMubGVuZ3RoXSk7CiAgICB9CiAgICBjaXJjbGUocC54LEdST1VORF9ZLTI4LDEyLHAuYWN0aXZlPyIjZjFjODVhIjoiI2M4YzBhZSIpOwogIH0KCiAgZnVuY3Rpb24gZHJhd0xvdHVzUG9pbnQocCl7CiAgICAvLyB3YXRlciByaXBwbGUKICAgIGN0eC5zdHJva2VTdHlsZT0iIzhjYjljMCI7Y3R4LmxpbmVXaWR0aD0zOwogICAgY3R4LmJlZ2luUGF0aCgpO2N0eC5lbGxpcHNlKHAueCxHUk9VTkRfWS0xNiw0NiwxMywwLDAsTWF0aC5QSSoyKTtjdHguc3Ryb2tlKCk7CgogICAgaWYocC5hY3RpdmUpewogICAgICBmb3IobGV0IGs9MDtrPDg7aysrKXsKICAgICAgICBjb25zdCBhPWsqTWF0aC5QSS80OwogICAgICAgIGN0eC5iZWdpblBhdGgoKTsKICAgICAgICBjdHguZWxsaXBzZShwLngrTWF0aC5jb3MoYSkqMTQsR1JPVU5EX1ktMzYrTWF0aC5zaW4oYSkqMTAsOCwxNyxhLDAsTWF0aC5QSSoyKTsKICAgICAgICBjdHguZmlsbFN0eWxlPSIjZTU4YWE1IjtjdHguZmlsbCgpOwogICAgICB9CiAgICAgIGNpcmNsZShwLngsR1JPVU5EX1ktMzYsNywiI2U3YzQ0OCIpOwogICAgfSBlbHNlIHsKICAgICAgY2lyY2xlKHAueCxHUk9VTkRfWS0yMywxNiwiIzgyYWE3ZCIpOwogICAgfQogIH0KCiAgZnVuY3Rpb24gZHJhd1BlYWNvY2tQb2ludChwKXsKICAgIC8vIHRhaWwgZmFuCiAgICBjb25zdCB0YWlsPXAuYWN0aXZlPyIjNGQ4YTc1IjoiIzgxOWE4ZSI7CiAgICBmb3IobGV0IGs9MDtrPDc7aysrKXsKICAgICAgY29uc3QgYT1NYXRoLlBJKyhrKk1hdGguUEkvNik7CiAgICAgIGN0eC5iZWdpblBhdGgoKTsKICAgICAgY3R4LmVsbGlwc2UocC54K01hdGguY29zKGEpKjI3LEdST1VORF9ZLTU1K01hdGguc2luKGEpKjIyLDEwLDI0LGEsMCxNYXRoLlBJKjIpOwogICAgICBjdHguZmlsbFN0eWxlPXRhaWw7Y3R4LmZpbGwoKTsKICAgIH0KICAgIGNpcmNsZShwLngsR1JPVU5EX1ktNDQsMTYsIiM0MjZmODUiKTsKICAgIGN0eC5zdHJva2VTdHlsZT0iIzRkNTg2MCI7Y3R4LmxpbmVXaWR0aD00OwogICAgY3R4LmJlZ2luUGF0aCgpO2N0eC5tb3ZlVG8ocC54LTYsR1JPVU5EX1ktMjgpO2N0eC5saW5lVG8ocC54LTEwLEdST1VORF9ZKTtjdHguc3Ryb2tlKCk7CiAgICBjdHguYmVnaW5QYXRoKCk7Y3R4Lm1vdmVUbyhwLngrNixHUk9VTkRfWS0yOCk7Y3R4LmxpbmVUbyhwLngrMTAsR1JPVU5EX1kpO2N0eC5zdHJva2UoKTsKICAgIGlmKHAuYWN0aXZlKXsKICAgICAgY3R4LmZvbnQ9IjE4cHggQXJpYWwiO2N0eC50ZXh0QWxpZ249ImNlbnRlciI7Y3R4LmZpbGxTdHlsZT0iIzRmNzE1OCI7CiAgICAgIGN0eC5maWxsVGV4dCgiTmFtYXN0ZSIscC54LEdST1VORF9ZLTEwNCk7Y3R4LnRleHRBbGlnbj0ibGVmdCI7CiAgICB9CiAgfQoKICBmdW5jdGlvbiBkcmF3VGhlbWUobm93KXsKICAgIGNvbnN0IEw9bGV2ZWxzW2xldmVsSW5kZXhdOwoKICAgIGN0eC5maWxsU3R5bGU9IiNmYmZhZjUiOwogICAgY3R4LmZpbGxSZWN0KDAsMCxXLEgpOwoKICAgIGN0eC5maWxsU3R5bGU9TC5iZzsKICAgIGN0eC5maWxsUmVjdCgwLDAsVyxIKTsKCiAgICAvLyB1cHBlciBkZWNvcmF0aXZlIHN0cmlwCiAgICBjdHguZmlsbFN0eWxlPSIjZmZmZGY4IjsKICAgIGN0eC5maWxsUmVjdCgwLDAsVyw3OCk7CgogICAgY3R4LmZpbGxTdHlsZT0iIzRkNTk1MCI7CiAgICBjdHguZm9udD0iYm9sZCAyNXB4IEFyaWFsIjsKICAgIGN0eC5maWxsVGV4dChMLnRpdGxlLnNwbGl0KCIgLyAiKVswXSwyNCw0Nyk7CgogICAgY3R4LnRleHRBbGlnbj0icmlnaHQiOwogICAgY3R4LmZvbnQ9IjE3cHggQXJpYWwiOwogICAgY3R4LmZpbGxTdHlsZT0iIzZiNzQ2ZCI7CiAgICBjdHguZmlsbFRleHQoYExldmVsICR7bGV2ZWxJbmRleCsxfSBvZiA1YCxXLTI0LDQ1KTsKICAgIGN0eC50ZXh0QWxpZ249ImxlZnQiOwoKICAgIC8vIGluc3RydWN0aW9uIHBhbmVsCiAgICBycigyNiw5NCxXLTUyLDk2LDE0LCJyZ2JhKDI1NSwyNTUsMjU1LC43OCkiLCIjZDhkOWQxIik7CiAgICBjdHgudGV4dEFsaWduPSJjZW50ZXIiOwogICAgY3R4LmZvbnQ9ImJvbGQgMjBweCBBcmlhbCI7CgogICAgY3R4LmZpbGxTdHlsZT1rZXlTdGF0ZS5hJiYha2V5U3RhdGUuYj8iIzNlNzJhNSI6IiM3YjgzN2QiOwogICAgY3R4LmZpbGxUZXh0KCLihpAgYSAgTEVGVCIsVyouMjIsMTI0KTsKCiAgICBjdHguZmlsbFN0eWxlPWtleVN0YXRlLmImJiFrZXlTdGF0ZS5hPyIjNGY4NDVhIjoiIzdiODM3ZCI7CiAgICBjdHguZmlsbFRleHQoImIgIFJJR0hUIOKGkiIsVyouNzgsMTI0KTsKCiAgICBjdHguZmlsbFN0eWxlPWtleVN0YXRlLmM/TC5hY2NlbnQ6IiM3YjgzN2QiOwogICAgY3R4LmZpbGxUZXh0KGBjICAke0wuY0xhYmVsLnNwbGl0KCIgLyAiKVswXS50b1VwcGVyQ2FzZSgpfWAsVy8yLDE1MCk7CgogICAgY3R4LmZvbnQ9IjE0cHggQXJpYWwiOwogICAgY3R4LmZpbGxTdHlsZT0iIzY2NzE2YSI7CiAgICBjdHguZmlsbFRleHQoIkE6IE1vdmUgV3Jpc3QgICDigKIgICBCOiBNb3ZlIEVsYm93ICAg4oCiICAgQzogTW92ZSBTaG91bGRlciIsVy8yLDE3Nik7CiAgICBjdHgudGV4dEFsaWduPSJsZWZ0IjsKCiAgICAvLyBwbGF5IGFyZWEKICAgIHJyKDI2LDIwNSxXLTUyLDM1MCwxOCwicmdiYSgyNTUsMjU1LDI1NSwuNDIpIiwiI2Q4ZGRkNCIpOwoKICAgIC8vIHNjZW5lcnkgYnkgbGV2ZWwKICAgIGlmKEwudHlwZT09PSJsb3R1cyIpewogICAgICBjdHguZmlsbFN0eWxlPSIjYjlkOWRkIjtjdHguZmlsbFJlY3QoMjYsR1JPVU5EX1ktOTUsVy01MiwxMTApOwogICAgICBjdHguZmlsbFN0eWxlPSIjZGZkMGFhIjtjdHguZmlsbFJlY3QoMjYsR1JPVU5EX1krOCxXLTUyLDMxKTsKICAgIH0gZWxzZSB7CiAgICAgIGN0eC5maWxsU3R5bGU9IiNkOWM4YTUiO2N0eC5maWxsUmVjdCgyNixHUk9VTkRfWSs4LFctNTIsMzEpOwogICAgICBjdHguZmlsbFN0eWxlPSJyZ2JhKDIzMywyMjAsMTk0LC45KSI7Y3R4LmZpbGxSZWN0KDI2LEdST1VORF9ZLTcsVy01MiwyMik7CiAgICB9CgogICAgY29uc3QgbmVhcmVzdFJlc3VsdCA9IGdldE5lYXJlc3RJbmFjdGl2ZVBvaW50KCk7CgogICAgYWN0aW9uUG9pbnRzLmZvckVhY2goKHAsaSk9PnsKICAgICAgaWYoTC50eXBlPT09InR1bHNpIikgZHJhd1R1bHNpUG9pbnQocCk7CiAgICAgIGVsc2UgaWYoTC50eXBlPT09ImRpeWEiKSBkcmF3RGl5YVBvaW50KHApOwogICAgICBlbHNlIGlmKEwudHlwZT09PSJyYW5nb2xpIikgZHJhd1JhbmdvbGlQb2ludChwLGkpOwogICAgICBlbHNlIGlmKEwudHlwZT09PSJsb3R1cyIpIGRyYXdMb3R1c1BvaW50KHApOwogICAgICBlbHNlIGRyYXdQZWFjb2NrUG9pbnQocCk7CgogICAgICBpZihuZWFyZXN0UmVzdWx0LnBvaW50ID09PSBwKXsKICAgICAgICBjdHguYmVnaW5QYXRoKCk7CiAgICAgICAgY3R4LmVsbGlwc2UocC54LCBHUk9VTkRfWSAtIDM1LCA1OCwgMjAsIDAsIDAsIE1hdGguUEkgKiAyKTsKICAgICAgICBjdHguc3Ryb2tlU3R5bGUgPSBMLmFjY2VudDsKICAgICAgICBjdHgubGluZVdpZHRoID0gMzsKICAgICAgICBjdHguc2V0TGluZURhc2goWzgsIDhdKTsKICAgICAgICBjdHguc3Ryb2tlKCk7CiAgICAgICAgY3R4LnNldExpbmVEYXNoKFtdKTsKICAgICAgfQogICAgfSk7CgogICAgZHJhd1BlcnNvbigpOwoKICAgIC8vIE1lc3NhZ2UgYmFyCiAgICBycigxMDUsNTg1LFctMjEwLDUwLDEzLCIjZmZmZGY5IiwiI2Q5ZDNjNyIpOwogICAgY3R4LnRleHRBbGlnbj0iY2VudGVyIjsKICAgIGN0eC5mb250PSIxOXB4IEFyaWFsIjsKICAgIGN0eC5maWxsU3R5bGU9IiM1YTY2NWQiOwogICAgY3R4LmZpbGxUZXh0KG1lc3NhZ2UsVy8yLDYxNyk7CiAgICBjdHgudGV4dEFsaWduPSJsZWZ0IjsKICB9CgogIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQogIC8vIEtleWJvYXJkIGhhbmRsaW5nCiAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiAgZnVuY3Rpb24gaWRlbnRpZnlLZXkoZSl7CiAgICBjb25zdCBrPVN0cmluZyhlLmtleXx8IiIpLnRvTG93ZXJDYXNlKCk7CiAgICBpZihrPT09ImEifHxlLmNvZGU9PT0iS2V5QSJ8fGUua2V5Q29kZT09PTY1KSByZXR1cm4gImEiOwogICAgaWYoaz09PSJiInx8ZS5jb2RlPT09IktleUIifHxlLmtleUNvZGU9PT02NikgcmV0dXJuICJiIjsKICAgIGlmKGs9PT0iYyJ8fGUuY29kZT09PSJLZXlDInx8ZS5rZXlDb2RlPT09NjcpIHJldHVybiAiYyI7CiAgICByZXR1cm4gbnVsbDsKICB9CgogIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKCJrZXlkb3duIixlPT57CiAgICBjb25zdCBrPWlkZW50aWZ5S2V5KGUpOwogICAgaWYoIWspIHJldHVybjsKICAgIGUucHJldmVudERlZmF1bHQoKTsKCiAgICBpZigha2V5U3RhdGVba10pewogICAgICBpZihrPT09ImEiKSBtb3ZlU3RlcCgtMSk7CiAgICAgIGVsc2UgaWYoaz09PSJiIikgbW92ZVN0ZXAoMSk7CiAgICAgIGVsc2UgcGVyZm9ybUNBY3Rpb24ocGVyZm9ybWFuY2Uubm93KCkpOwogICAgfQogICAga2V5U3RhdGVba109dHJ1ZTsKICB9KTsKCiAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoImtleXVwIixlPT57CiAgICBjb25zdCBrPWlkZW50aWZ5S2V5KGUpOwogICAgaWYoIWspIHJldHVybjsKICAgIGUucHJldmVudERlZmF1bHQoKTsKICAgIGtleVN0YXRlW2tdPWZhbHNlOwogIH0pOwoKICB3aW5kb3cuYWRkRXZlbnRMaXN0ZW5lcigiYmx1ciIsKCk9PnsKICAgIGtleVN0YXRlLmE9ZmFsc2U7a2V5U3RhdGUuYj1mYWxzZTtrZXlTdGF0ZS5jPWZhbHNlOwogIH0pOwoKICBjYW52YXMuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCgpPT5jYW52YXMuZm9jdXMoKSk7CgogIGZ1bmN0aW9uIGxvb3Aobm93KXsKICAgIGNvbnN0IGR0PU1hdGgubWluKChub3ctbGFzdEZyYW1lKS8xMDAwLC4wNSk7CiAgICBsYXN0RnJhbWU9bm93OwogICAgdXBkYXRlKGR0LG5vdyk7CiAgICBkcmF3VGhlbWUobm93KTsKICAgIHJlcXVlc3RBbmltYXRpb25GcmFtZShsb29wKTsKICB9CgogIGNyZWF0ZUFjdGlvblBvaW50cygpOwogIHVwZGF0ZUxhYmVscygpOwogIHVwZGF0ZVByb2dyZXNzVUkoKTsKICBjYW52YXMuZm9jdXMoKTsKICByZXF1ZXN0QW5pbWF0aW9uRnJhbWUobG9vcCk7CgogIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQogIC8vIFdpcmVsZXNzIE1vdGlvbiBUcmFpbmVyIGNvbW11bmljYXRpb24gYnJpZGdlCiAgLy8gSU1QT1JUQU5UOiB0aGlzIGlzIElOU0lERSB0aGUgZ2FtZSdzIElJRkUgc28gaXQgY2FuIGRpcmVjdGx5IGFjY2VzcwogIC8vIGtleVN0YXRlLCBtb3ZlU3RlcCgpLCBwZXJmb3JtQ0FjdGlvbigpLCBhbmQgdGhlIGdhbWUncyBvdGhlciBmdW5jdGlvbnMuCiAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoIm1lc3NhZ2UiLCAoZXZlbnQpID0+IHsKICAgIGNvbnN0IGRhdGEgPSBldmVudC5kYXRhOwoKICAgIGlmICghZGF0YSB8fCBkYXRhLnNvdXJjZSAhPT0gIldpcmVsZXNzTW90aW9uVHJhaW5lciIpIHsKICAgICAgcmV0dXJuOwogICAgfQoKICAgIGlmIChkYXRhLnR5cGUgPT09ICJtb3Rpb24tcGluZyIpIHsKICAgICAgd2luZG93LnBhcmVudC5wb3N0TWVzc2FnZSh7CiAgICAgICAgc291cmNlOiAiV2lyZWxlc3NNb3Rpb25HYW1lIiwKICAgICAgICB0eXBlOiAibW90aW9uLXJlYWR5IgogICAgICB9LCAiKiIpOwogICAgICByZXR1cm47CiAgICB9CgogICAgaWYgKGRhdGEudHlwZSAhPT0gIm1vdGlvbi1rZXkiKSB7CiAgICAgIHJldHVybjsKICAgIH0KCiAgICBjb25zdCBrZXkgPSBTdHJpbmcoZGF0YS5rZXkgfHwgIiIpLnRvTG93ZXJDYXNlKCk7CiAgICBjb25zdCBhY3Rpb24gPSBTdHJpbmcoZGF0YS5hY3Rpb24gfHwgIiIpLnRvTG93ZXJDYXNlKCk7CgogICAgaWYgKGtleSAhPT0gImEiICYmIGtleSAhPT0gImIiICYmIGtleSAhPT0gImMiKSB7CiAgICAgIHJldHVybjsKICAgIH0KCiAgICBpZiAoYWN0aW9uID09PSAia2V5ZG93biIpIHsKICAgICAgaWYgKCFrZXlTdGF0ZVtrZXldKSB7CiAgICAgICAgaWYgKGtleSA9PT0gImEiKSB7CiAgICAgICAgICBtb3ZlU3RlcCgtMSk7CiAgICAgICAgfSBlbHNlIGlmIChrZXkgPT09ICJiIikgewogICAgICAgICAgbW92ZVN0ZXAoMSk7CiAgICAgICAgfSBlbHNlIGlmIChrZXkgPT09ICJjIikgewogICAgICAgICAgcGVyZm9ybUNBY3Rpb24ocGVyZm9ybWFuY2Uubm93KCkpOwogICAgICAgIH0KICAgICAgfQoKICAgICAga2V5U3RhdGVba2V5XSA9IHRydWU7CgogICAgfSBlbHNlIGlmIChhY3Rpb24gPT09ICJrZXl1cCIpIHsKICAgICAga2V5U3RhdGVba2V5XSA9IGZhbHNlOwogICAgfQoKICAgIHdpbmRvdy5wYXJlbnQucG9zdE1lc3NhZ2UoewogICAgICBzb3VyY2U6ICJXaXJlbGVzc01vdGlvbkdhbWUiLAogICAgICB0eXBlOiAibW90aW9uLWFjayIsCiAgICAgIGFjdGlvbjogYWN0aW9uLAogICAgICBrZXk6IGtleQogICAgfSwgIioiKTsKICB9KTsKCiAgLy8gVGVsbCB0aGUgcGFyZW50IHRyYWluZXIgdGhhdCB0aGUgYnVpbHQtaW4gZ2FtZSBpcyByZWFkeS4KICBpZiAod2luZG93LnBhcmVudCAmJiB3aW5kb3cucGFyZW50ICE9PSB3aW5kb3cpIHsKICAgIHdpbmRvdy5wYXJlbnQucG9zdE1lc3NhZ2UoewogICAgICBzb3VyY2U6ICJXaXJlbGVzc01vdGlvbkdhbWUiLAogICAgICB0eXBlOiAibW90aW9uLXJlYWR5IgogICAgfSwgIioiKTsKICB9Cgp9KSgpOwoKCjwvc2NyaXB0Pgo8L2JvZHk+CjwvaHRtbD4K";
+
+function decodeBuiltinGame(){
+  const binary=atob(BUILTIN_GAME_B64);
+  const bytes=new Uint8Array(binary.length);
+
+  for(let i=0;i<binary.length;i++){
+    bytes[i]=binary.charCodeAt(i);
+  }
+
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+// ---------------- Game control ----------------
+function escapeHtml(s){
+  return String(s).replace(/[&<>'"]/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"
+  }[c]));
+}
+
+function normalizeGameKey(key){
+  let k=String(key||"").trim().toLowerCase();
+  const aliases={
+    " ":"space","spacebar":"space",
+    "arrowleft":"left","arrowright":"right",
+    "arrowup":"up","arrowdown":"down",
+    "escape":"esc","return":"enter"
+  };
+  return aliases[k]||k;
+}
+
+function getGameWindow(){
+  const frame=$("gameFrame");
+  if(!frame || !frame.contentWindow) return null;
+  return frame.contentWindow;
+}
+
+function sendGameMessage(action,key){
+  const w=getGameWindow();
+
+  if(!w){
+    $("gameStatus").textContent="Game frame not loaded";
+    return false;
+  }
+
+  try{
+    /*
+      IMPORTANT:
+      We do NOT access w.document and we do NOT synthesize KeyboardEvent
+      across windows.
+
+      postMessage works even when direct iframe DOM access is unavailable.
+    */
+    w.postMessage({
+      source:"WirelessMotionTrainer",
+      type:"motion-key",
+      action:action,
+      key:normalizeGameKey(key)
+    },"*");
+
+    return true;
+
+  }catch(e){
+    console.error("postMessage failed:",e);
+    $("gameStatus").textContent="Could not send command to game";
+    return false;
+  }
+}
+
+function releaseGameKey(){
+  if(heldGameKey){
+    sendGameMessage("keyup",heldGameKey);
+    heldGameKey=null;
+  }
+}
+
+function releaseAllGameKeys(){
+  const keys=new Set(
+    qa(".keyInput")
+      .map(i=>normalizeGameKey(i.value))
+      .filter(Boolean)
+  );
+
+  if(heldGameKey) keys.add(normalizeGameKey(heldGameKey));
+
+  keys.forEach(k=>sendGameMessage("keyup",k));
+  heldGameKey=null;
+
+  $("controlStatus").textContent="All game motions released";
+}
+
+function updateGameDebug(extra=""){
+  const predicted=$("prediction")?.textContent || "none";
+  const held=heldGameKey || "none";
+
+  $("gameDebug").textContent =
+    `Prediction: ${predicted} | Stable: ${stableMotionLabel||"none"} x${stableMotionCount} | ` +
+    `Held key: ${held} | Sent: ${gameCommandCount} | ACK: ${gameAckCount} (${lastGameAck})` +
+    (extra ? ` | ${extra}` : "");
+}
+
+function applyGameControl(label,confidence){
+  if(!$("gameEnabled").checked){
+    releaseGameKey();
+    stableMotionLabel=null;
+    stableMotionCount=0;
+    updateGameDebug("game control disabled");
+    return;
+  }
+
+  /*
+    v14 used 70% by default. That can block a correct SVM/KNN/RF prediction.
+    v15 uses a lower configurable confidence gate PLUS repeated stable
+    predictions. Stability is a better game-control criterion.
+  */
+  const threshold=clamp(Number($("gameConfidence").value)/100,0,1);
+  const required=Math.max(1,Number($("stablePredictions").value)||2);
+
+  if(confidence<threshold){
+    stableMotionLabel=null;
+    stableMotionCount=0;
+    releaseGameKey();
+
+    $("controlStatus").textContent=
+      `Waiting: confidence ${(confidence*100).toFixed(1)}% < ${(threshold*100).toFixed(0)}%`;
+
+    updateGameDebug("confidence below gate");
+    return;
+  }
+
+  if(label===stableMotionLabel){
+    stableMotionCount++;
+  }else{
+    stableMotionLabel=label;
+    stableMotionCount=1;
+  }
+
+  if(stableMotionCount<required){
+    $("controlStatus").textContent=
+      `Stabilizing ${label}: ${stableMotionCount}/${required}`;
+    updateGameDebug("stabilizing prediction");
+    return;
+  }
+
+  /*
+    Key inputs are rendered from the UI motion-label order.
+    Use that order first, then fall back to model order.
+  */
+  const uiLabels=getLabels();
+  let idx=uiLabels.indexOf(label);
+
+  if(idx<0){
+    idx=(modelBundle?.labels||[]).indexOf(label);
+  }
+
+  const inputs=qa(".keyInput");
+  const key=normalizeGameKey(inputs[idx]?.value||"");
+
+  if(!key){
+    releaseGameKey();
+    $("controlStatus").textContent=`No key assigned to ${label}`;
+    updateGameDebug("mapping missing");
+    return;
+  }
+
+  const mode=$("gameMode").value;
+
+  if(mode==="Hold"){
+    if(heldGameKey!==key){
+      releaseGameKey();
+
+      if(sendGameMessage("keydown",key)){
+        heldGameKey=key;
+        gameCommandCount++;
+      }
+    }
+
+    $("controlStatus").textContent=
+      `HOLD: ${label} → ${key} (${(confidence*100).toFixed(1)}%)`;
+
+    updateGameDebug("command active");
+
+  }else{
+    releaseGameKey();
+
+    const t=nowSec();
+    const cd=Number($("tapCooldown").value)||0.35;
+
+    if(t-lastTapAt>=cd){
+      if(sendGameMessage("keydown",key)){
+        gameCommandCount++;
+      }
+
+      setTimeout(()=>{
+        sendGameMessage("keyup",key);
+      },120);
+
+      lastTapAt=t;
+    }
+
+    $("controlStatus").textContent=
+      `TAP: ${label} → ${key} (${(confidence*100).toFixed(1)}%)`;
+
+    updateGameDebug("tap command");
+  }
+}
+
+function openGame(){
+  releaseAllGameKeys();
+
+  const frame=$("gameFrame");
+
+  $("bridgeStatus").textContent="Loading built-in game...";
+  $("bridgeStatus").className="bridge-bad";
+  $("gameStatus").textContent="Loading built-in elderly game...";
+
+  frame.onload=()=>{
+    setTimeout(()=>{
+      const w=getGameWindow();
+
+      if(w){
+        w.postMessage({
+          source:"WirelessMotionTrainer",
+          type:"motion-ping"
+        },"*");
+
+        $("bridgeStatus").textContent="Waiting for game...";
+        $("bridgeStatus").className="bridge-bad";
+      }
+    },200);
+  };
+
+  // The complete game HTML is embedded in THIS file.
+  frame.srcdoc=decodeBuiltinGame();
+}
+function detachGame(){
+  releaseAllGameKeys();
+
+  const frame=$("gameFrame");
+  frame.removeAttribute("src");
+  frame.srcdoc="";
+
+  $("bridgeStatus").textContent="Game not attached";
+  $("bridgeStatus").className="bridge-bad";
+  $("gameStatus").textContent="Built-in game not loaded";
+}
+
+function testMappedKey(index){
+  const inputs=qa(".keyInput");
+  const key=normalizeGameKey(inputs[index]?.value||"");
+
+  if(!key){
+    $("controlStatus").textContent=`No key assigned for test ${index+1}`;
+    return;
+  }
+
+  const w=getGameWindow();
+
+  if(!w || !$("gameFrame").srcdoc){
+    $("controlStatus").textContent="Load the built-in game first";
+    return;
+  }
+
+  releaseAllGameKeys();
+
+  if(sendGameMessage("keydown",key)){
+    gameCommandCount++;
+  }
+  $("controlStatus").textContent=`TEST: ${key} active`;
+  updateGameDebug("manual test command");
+
+  setTimeout(()=>{
+    sendGameMessage("keyup",key);
+    $("controlStatus").textContent=`TEST complete: ${key}`;
+  },700);
+}
+
+function renderKeyMappings(){
+  const labels=getLabels();
+  const old=qa(".keyInput").map(i=>i.value);
+  const defaults=["a","b","c","d"];
+
+  $("keyMappingGrid").innerHTML=labels.map((l,i)=>`
+    <div class="keycard">
+      <div class="motion">${escapeHtml(l)}</div>
+      <label>Key</label>
+      <input
+        class="field keyInput"
+        value="${escapeHtml(old[i]??defaults[i]??"")}"
+        autocomplete="off"
+      >
+    </div>
+  `).join("");
+}
+
+/*
+  Game handshake.
+  The revised game replies with "motion-ready".
+*/
+window.addEventListener("message",(event)=>{
+  const data=event.data;
+
+  if(!data || data.source!=="WirelessMotionGame") return;
+
+  if(data.type==="motion-ready"){
+    $("bridgeStatus").textContent="Game ready — motion commands connected";
+    $("bridgeStatus").className="bridge-ok";
+    $("gameStatus").textContent="Game attached and ready";
+    updateGameDebug("game ready");
+    return;
+  }
+
+  if(data.type==="motion-ack"){
+    gameAckCount++;
+    lastGameAck=`${data.action||"?"} ${data.key||"?"}`;
+    updateGameDebug("game acknowledged command");
+  }
+});
+
+// ---------------- Project save/load ----------------
+function buildProject(){return{project_type:"Wireless Motion Trainer Web Project",project_version:1,saved_at:new Date().toISOString(),labels:getLabels(),dataset,model_bundle:modelBundle,calibration:{offsets,noise,gravity_vector:gravityVector},processing:{apply_offsets:$("applyOffsets").checked,remove_gravity:$("removeGravity").checked,low_pass_filter:$("lowPass").checked,filter_alpha:Number($("filterAlpha").value),plot_window_sec:Number($("plotWindow").value),calibration_samples:Number($("calibrationCount").value)},capture:{windows_per_motion:Number($("windowsPerMotion").value),samples_per_window:Number($("samplesPerWindow").value),sampling_frequency_hz:Number($("samplingHz").value),delay_between_readings_ms:Number($("delayMs").value),delay_before_window_sec:Number($("prepDelay").value),algorithm:$("algorithm").value},game:{keys:qa(".keyInput").map(i=>i.value.trim()),enabled:$("gameEnabled").checked,mode:$("gameMode").value,confidence_percent:Number($("gameConfidence").value),stable_predictions:Number($("stablePredictions").value),tap_cooldown_sec:Number($("tapCooldown").value),url:"BUILT_IN_GAME"}};}
+function downloadText(name,text,type="application/json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+function saveProject(){const name=`motion_project_${new Date().toISOString().replace(/[:.]/g,"-")}.motionweb.json`;downloadText(name,JSON.stringify(buildProject()));projectFilename=name;$("projectName").textContent="Project: "+name;}
+function loadProjectObject(p,name="loaded project"){
+  if(!p||p.project_type!=="Wireless Motion Trainer Web Project")throw new Error("Not a compatible wireless web project.");releaseGameKey();const labels=p.labels||[];qa(".motionLabel").forEach((el,i)=>el.value=labels[i]||`Motion ${String.fromCharCode(65+i)}`);dataset=Array.isArray(p.dataset)?p.dataset:[];modelBundle=p.model_bundle||null;offsets={...offsets,...(p.calibration?.offsets||{})};noise={...noise,...(p.calibration?.noise||{})};gravityVector={...gravityVector,...(p.calibration?.gravity_vector||{})};filtered=Object.fromEntries(CHANNELS.map(c=>[c,0]));const pr=p.processing||{};$("applyOffsets").checked=pr.apply_offsets??true;$("removeGravity").checked=pr.remove_gravity??false;$("lowPass").checked=pr.low_pass_filter??true;$("filterAlpha").value=pr.filter_alpha??.25;$("alphaLabel").textContent=Number($("filterAlpha").value).toFixed(2);$("plotWindow").value=pr.plot_window_sec??8;$("calibrationCount").value=pr.calibration_samples??300;const ca=p.capture||{};$("windowsPerMotion").value=ca.windows_per_motion??20;$("samplesPerWindow").value=ca.samples_per_window??60;$("samplingHz").value=ca.sampling_frequency_hz??50;$("delayMs").value=ca.delay_between_readings_ms??20;$("prepDelay").value=ca.delay_before_window_sec??1;if([...$("algorithm").options].some(o=>o.value===ca.algorithm))$("algorithm").value=ca.algorithm;refreshMotionMenus();renderDataset();renderStats();renderKeyMappings();const g=p.game||{};qa(".keyInput").forEach((el,i)=>el.value=(g.keys||[])[i]??el.value);$("gameEnabled").checked=true;$("gameMode").value=g.mode||"Hold";
+  // Older projects commonly stored 70%. Use 40% for the revised stable-motion controller.
+  $("gameConfidence").value=Math.min(Number(g.confidence_percent??40),40);
+  $("stablePredictions").value=g.stable_predictions??2;
+  $("tapCooldown").value=g.tap_cooldown_sec??.35;projectFilename=name;$("projectName").textContent="Project: "+name;$("prediction").textContent=modelBundle?"Project model loaded":"No model in project";renderProbabilities(Object.fromEntries((modelBundle?.labels||getLabels()).map(l=>[l,0])));}
+async function loadProjectFile(file){const text=await file.text();const p=JSON.parse(text);loadProjectObject(p,file.name);}
+function exportDatasetCSV(){if(!dataset.length){alert("No dataset to export.");return;}const names=featureNames(),lines=[["label",...names].join(",")];for(const d of dataset)lines.push([JSON.stringify(d.label),...d.features.map(v=>Number(v).toString())].join(","));downloadText("motion_dataset.csv",lines.join("\n"),"text/csv");}
+
+// ---------------- Dataset UI ----------------
+function renderDataset(){const labels=getLabels();$("countsBox").innerHTML=labels.map(l=>`<div class="row" style="justify-content:space-between"><span>${escapeHtml(l)}</span><b>${dataset.filter(d=>d.label===l).length}</b></div>`).join("");$("windowsList").innerHTML=dataset.map((d,i)=>`<div class="listrow"><div>${i+1}</div><div>${escapeHtml(d.label)}</div><div><button data-del="${i}" class="danger">Delete</button></div></div>`).join("");qa("[data-del]").forEach(b=>b.addEventListener("click",()=>{dataset.splice(Number(b.dataset.del),1);modelBundle=null;$("prediction").textContent="Model needs retraining";renderDataset();}));}
+function refreshMotionMenus(){const labels=getLabels(),sel=$("selectedMotion"),current=sel.value;sel.innerHTML=labels.map(l=>`<option>${escapeHtml(l)}</option>`).join("");if(labels.includes(current))sel.value=current;renderDataset();renderKeyMappings();}
+
+
+function updateStandaloneCapabilityNotice(){
+  const notice=document.getElementById("standaloneNotice");
+  if(!notice) return;
+
+  const secure=window.isSecureContext;
+  const hasBT=!!navigator.bluetooth;
+
+  if(hasBT && secure){
+    notice.innerHTML=
+      "<b>Standalone HTML mode ready.</b> Web Bluetooth is available. " +
+      "No Python application and no USB sensor connection are required.";
+    notice.style.background="#eef8f0";
+    notice.style.borderColor="#b8d8bf";
+  }else if(!hasBT){
+    notice.innerHTML=
+      "<b>Web Bluetooth is unavailable in this browser context.</b> " +
+      "Use current Chrome or Edge.";
+    notice.style.background="#fff5f5";
+    notice.style.borderColor="#e0b8b8";
+  }else{
+    notice.innerHTML=
+      "<b>Web Bluetooth requires a trusted browser context.</b>";
+    notice.style.background="#fff8e8";
+    notice.style.borderColor="#e4cf9c";
+  }
+}
+
+// ---------------- Events ----------------
+$("connectBtn").addEventListener("click",connectBLE);$("disconnectBtn").addEventListener("click",disconnectBLE);
+$("calibrateBtn").addEventListener("click",startCalibration);$("applyCalibrationBtn").addEventListener("click",applyCalibration);
+$("clearPlotBtn").addEventListener("click",()=>{liveRows=[];filtered=Object.fromEntries(CHANNELS.map(c=>[c,0]));});
+$("filterAlpha").addEventListener("input",()=>$("alphaLabel").textContent=Number($("filterAlpha").value).toFixed(2));
+$("updateLabelsBtn").addEventListener("click",refreshMotionMenus);qa(".motionLabel").forEach(i=>i.addEventListener("change",refreshMotionMenus));
+$("collectSelectedBtn").addEventListener("click",()=>startCollection([$("selectedMotion").value].filter(Boolean)));$("collectAllBtn").addEventListener("click",()=>startCollection(getLabels()));$("stopCollectionBtn").addEventListener("click",stopCollection);
+$("trainModelBtn").addEventListener("click",()=>setTimeout(trainModel,20));$("clearDatasetBtn").addEventListener("click",()=>{if(dataset.length&&!confirm("Remove all collected windows?"))return;dataset=[];modelBundle=null;renderDataset();$("trainingReport").textContent="Dataset cleared.";$("prediction").textContent="No model";});
+$("realtimeBtn").addEventListener("click",toggleRealtime);
+$("openGameBtn").addEventListener("click",openGame);
+$("detachGameBtn").addEventListener("click",detachGame);
+
+$("testKeyA").addEventListener("click",()=>testMappedKey(0));
+$("testKeyB").addEventListener("click",()=>testMappedKey(1));
+$("testKeyC").addEventListener("click",()=>testMappedKey(2));
+$("releaseKeysBtn").addEventListener("click",releaseAllGameKeys);
+
+$("gameEnabled").addEventListener("change",()=>{
+  if(!$("gameEnabled").checked) releaseAllGameKeys();
+
+  $("controlStatus").textContent=
+    $("gameEnabled").checked
+      ?"Game control enabled"
+      :"Game control disabled";
+});
+
+$("gameMode").addEventListener("change",releaseAllGameKeys);
+$("saveProjectBtn").addEventListener("click",saveProject);$("loadProjectBtn").addEventListener("click",()=>$("projectFileInput").click());$("projectFileInput").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{await loadProjectFile(f);}catch(err){alert("Project load failed: "+err.message);}e.target.value="";});$("exportDatasetBtn").addEventListener("click",exportDatasetCSV);
+window.addEventListener("beforeunload",()=>{releaseAllGameKeys();if(bleDevice?.gatt?.connected)bleDevice.gatt.disconnect();});
+
+// ---------------- Init ----------------
+if(!navigator.bluetooth){
+  setStatus("Web Bluetooth unavailable - use current Chrome or Edge","bad");
+}
+
+updateStandaloneCapabilityNotice();
+renderStats();
+refreshMotionMenus();
+renderProbabilities({});
+$("gameEnabled").checked=true;
+$("gameConfidence").value=40;
+$("stablePredictions").value=2;
+setTimeout(openGame,250);
+updateGameDebug("ready");
+requestAnimationFrame(renderPlots);
+})();
+</script>
+</body>
+</html>
